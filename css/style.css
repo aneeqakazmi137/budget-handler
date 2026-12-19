@@ -1462,8 +1462,9 @@ textarea {
 
 .form-group label,
 .field-label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-secondary);
 }
 
@@ -1474,15 +1475,27 @@ input[type="search"],
 select,
 textarea {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
+  min-height: 46px;
+  padding: 11px 15px;
   border-radius: var(--radius-control);
-  background: rgba(23, 17, 27, 0.72);
-  border: 1px solid var(--glass-border);
+  background: rgba(12, 9, 16, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   color: var(--text-primary);
   font-family: var(--font-ui);
   font-size: 0.9375rem;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+input[type="text"]:hover,
+input[type="number"]:hover,
+input[type="date"]:hover,
+input[type="search"]:hover,
+select:hover,
+textarea:hover {
+  border-color: rgba(197, 164, 232, 0.34);
 }
 
 textarea {
@@ -1499,13 +1512,20 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--color-rose);
-  box-shadow: 0 0 0 3px rgba(191, 35, 85, 0.22);
+  background: rgba(12, 9, 16, 0.72);
+  border-color: rgba(197, 164, 232, 0.75);
+  box-shadow: 0 0 0 4px rgba(197, 164, 232, 0.16);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="search"]::-webkit-search-cancel-button {
+  filter: invert(0.8) sepia(1) saturate(2) hue-rotate(220deg);
+  cursor: pointer;
 }
 
 ::placeholder {
   color: var(--text-muted);
-  opacity: 0.8;
+  opacity: 0.75;
 }
 
 .checkbox-label,
@@ -1514,17 +1534,28 @@ textarea:focus {
   align-items: center;
   flex-direction: row;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
   color: var(--text-primary);
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.checkbox-label:hover,
+.form-checkbox-group:hover {
+  border-color: rgba(197, 164, 232, 0.32);
+  background: rgba(197, 164, 232, 0.06);
 }
 
 .checkbox-label input[type="checkbox"],
 .form-checkbox-group input[type="checkbox"] {
   width: 20px;
   height: 20px;
-  accent-color: var(--color-rose);
+  accent-color: var(--color-lavender);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -1535,10 +1566,10 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
-  padding: 4px;
+  padding: 5px;
   border-radius: var(--radius-control);
-  background: rgba(23, 17, 27, 0.72);
-  border: 1px solid var(--glass-border);
+  background: rgba(12, 9, 16, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.11);
 }
 
 .segmented-control input[type="radio"] {
@@ -1555,21 +1586,26 @@ textarea:focus {
   justify-content: center;
   min-height: 38px;
   padding: 6px 12px;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.segmented-control label:hover {
+  color: var(--text-primary);
 }
 
 .segmented-control input[type="radio"]:checked + label {
-  background: var(--color-rose);
-  color: var(--color-white);
+  background: var(--gradient-primary);
+  color: #251531;
+  box-shadow: 0 6px 16px rgba(232, 169, 201, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .segmented-control input[type="radio"]:focus-visible + label {
-  outline: 2px solid var(--color-white);
+  outline: 2px solid var(--color-lavender);
   outline-offset: 2px;
 }
 
