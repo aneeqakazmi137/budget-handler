@@ -53,12 +53,12 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
+  --space-5: 22px;
+  --space-6: 28px;
+  --space-8: 40px;
+  --space-10: 48px;
+  --space-12: 64px;
+  --space-16: 80px;
 
   /* Layout & motion */
   --sidebar-width: 250px;
@@ -608,23 +608,25 @@ textarea {
 }
 
 .summary-card {
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-6) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast),
-    background-color var(--transition-fast);
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .summary-card:hover {
   border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 14px 34px rgba(10, 6, 14, 0.36);
+    0 16px 40px rgba(10, 6, 14, 0.45);
 }
 
 .summary-card--balance {
