@@ -1165,6 +1165,15 @@ textarea {
   gap: var(--space-2);
 }
 
+/* Dashboard preview keeps rows clean; full actions live in Transactions */
+.dashboard-bottom-grid .tx-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.dashboard-bottom-grid .tx-actions {
+  display: none;
+}
+
 /* ==========================================================================
    Budget View
    ========================================================================== */
