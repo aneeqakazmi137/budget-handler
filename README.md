@@ -104,3 +104,10 @@ The production URL is [budget-handler-three.vercel.app](https://budget-handler-t
 - **No cloud backup:** clearing site data or using private mode will remove or not keep your records.
 - **Storage limit:** browsers usually allow about 5 MB per site, which is enough for personal text records.
 - **Demo data is optional:** use the Settings page to load it or remove it.
+
+## Contributing
+
+1. Fork the repository or create a new branch from `main`.
+2. Keep changes small and focused on one feature or fix.
+3. Test your change in a browser before you open a pull request.
+4. Open a pull request into `main` and describe what changed.
