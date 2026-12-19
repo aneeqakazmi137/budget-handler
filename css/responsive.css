@@ -1,0 +1,187 @@
+/* ==========================================================================
+   Budget Handler — Responsive Breakpoints
+   Breakpoints per DESIGN.md:
+   - >= 1280px : Full dashboard layout with capped content width
+   - 1024–1279px: Sidebar plus flexible dashboard grid
+   - 768–1023px : Two-column dashboard where content permits, drawer nav
+   - 400–767px  : Single-column dashboard, stacked rows & cards
+   - < 400px    : Single column, compact headings, drawer nav
+   ========================================================================== */
+
+/* 1024px – 1279px: Compact desktop padding & 2-col summary option if tight */
+@media (max-width: 1279px) {
+  .main-wrapper {
+    padding: var(--space-6) var(--space-6) var(--space-10);
+  }
+
+  .summary-grid {
+    gap: var(--space-4);
+  }
+}
+
+/* Below 1024px (768–1023px & down): Off-canvas sidebar drawer */
+@media (max-width: 1023px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: min(280px, 85vw);
+    transform: translateX(-100%);
+    transition: transform var(--transition-fast);
+    z-index: 50;
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop.is-open {
+    display: block;
+  }
+
+  #menu-toggle-btn {
+    display: inline-flex;
+  }
+
+  #sidebar-close-btn {
+    display: inline-flex;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .budget-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-bar > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Below 768px (400–767px & down): Single-column dashboard & stacked rows */
+@media (max-width: 767px) {
+  .main-wrapper {
+    padding: var(--space-5) var(--space-4) var(--space-10);
+  }
+
+  .app-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: var(--space-6);
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-actions .btn-primary {
+    flex: 1;
+  }
+
+  .summary-grid,
+  .dashboard-charts-grid,
+  .dashboard-bottom-grid,
+  .analytics-kpis,
+  .analytics-charts-grid,
+  .budget-metrics-grid,
+  .budget-metrics,
+  .filter-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-box {
+    height: 240px;
+    min-height: 220px;
+  }
+
+  /* Stacked transaction rows */
+  .tx-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "badge amount"
+      "main main"
+      "actions actions";
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .tx-type-badge {
+    grid-area: badge;
+    width: fit-content;
+  }
+
+  .tx-amount {
+    grid-area: amount;
+  }
+
+  .tx-main {
+    grid-area: main;
+  }
+
+  .tx-actions {
+    grid-area: actions;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  /* Full-width form controls and action buttons on mobile */
+  .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .modal-footer .btn,
+  .settings-actions .btn,
+  .goal-card__actions .btn,
+  .view-toolbar .btn {
+    width: 100%;
+  }
+
+  .toast-container {
+    right: var(--space-4);
+    left: var(--space-4);
+    bottom: var(--space-4);
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Below 400px: Extra compact headings & spacing */
+@media (max-width: 399px) {
+  .main-wrapper {
+    padding: var(--space-4) var(--space-3) var(--space-8);
+  }
+
+  .page-title {
+    font-size: 1.75rem;
+  }
+
+  .summary-card,
+  .panel,
+  .chart-panel,
+  .budget-form,
+  .budget-form-card,
+  .budget-status-card,
+  .goal-card,
+  .settings-card,
+  .modal-dialog {
+    padding: var(--space-4);
+  }
+
+  .summary-value {
+    font-size: 1.35rem;
+  }
+}
