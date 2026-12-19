@@ -85,7 +85,7 @@ Open `index.html` in a modern browser such as Chrome, Edge, Firefox, or Safari.
 python -m http.server 8000
 ```
 
-Then open [http://localhost:8000](http://localhost:8000). You can also use the VS Code **Live Server** extension.
+ You can also use the VS Code **Live Server** extension.
 
 ## Deployment
 
