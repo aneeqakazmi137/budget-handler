@@ -278,6 +278,15 @@
     return { canvas: canvas, summaryEl: summaryEl, canRender: Boolean(canvas), isFallback: false };
   }
 
+  function createVerticalGradient(ctx, topColor, bottomColor) {
+    if (!ctx || typeof ctx.createLinearGradient !== 'function') return topColor;
+    const height = ctx.canvas && ctx.canvas.clientHeight ? ctx.canvas.clientHeight : 260;
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(1, bottomColor);
+    return grad;
+  }
+
   function baseChartOptions(prefs) {
     return {
       responsive: true,
@@ -286,17 +295,23 @@
         legend: {
           labels: {
             color: '#BEBAC2',
-            font: { family: '"DM Sans", Inter, system-ui, sans-serif', size: 12 },
-            boxWidth: 12,
-            padding: 14
+            font: { family: '"DM Sans", Inter, system-ui, sans-serif', size: 12, weight: '500' },
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 10,
+            padding: 16
           }
         },
         tooltip: {
-          backgroundColor: 'rgba(33, 26, 39, 0.94)',
+          backgroundColor: 'rgba(26, 20, 32, 0.94)',
           titleColor: '#FFFFFF',
           bodyColor: '#BEBAC2',
-          borderColor: 'rgba(255, 255, 255, 0.14)',
+          borderColor: 'rgba(255, 255, 255, 0.16)',
           borderWidth: 1,
+          padding: 12,
+          cornerRadius: 10,
+          displayColors: true,
+          boxPadding: 5,
           callbacks: {
             label: function (ctx) {
               const raw = typeof ctx.parsed === 'object' && ctx.parsed !== null
@@ -332,26 +347,33 @@
     if (!state.canRender) return;
 
     destroyChart(canvasId);
+    const ctx = state.canvas.getContext('2d');
     const options = baseChartOptions(prefs);
     options.plugins.legend.display = false;
     options.scales = {
       x: {
-        ticks: { color: '#BEBAC2' },
-        grid: { display: false }
+        ticks: { color: '#BEBAC2', font: { size: 12, weight: '500' } },
+        grid: { display: false },
+        border: { display: false }
       },
       y: {
         beginAtZero: true,
         ticks: {
           color: '#A49DA9',
+          font: { size: 11 },
           callback: function (val) {
             return formatMoney(val, Object.assign({}, prefs, { compactNumbers: true }));
           }
         },
-        grid: { color: 'rgba(255, 255, 255, 0.08)' }
+        grid: { color: 'rgba(255, 255, 255, 0.06)' },
+        border: { display: false }
       }
     };
 
-    chartInstances[canvasId] = new global.Chart(state.canvas.getContext('2d'), {
+    const incomeFill = createVerticalGradient(ctx, 'rgba(120, 201, 165, 0.92)', 'rgba(120, 201, 165, 0.36)');
+    const expenseFill = createVerticalGradient(ctx, 'rgba(229, 138, 159, 0.92)', 'rgba(191, 35, 85, 0.42)');
+
+    chartInstances[canvasId] = new global.Chart(ctx, {
       type: 'bar',
       data: {
         labels: ['Income', 'Expenses'],
@@ -359,10 +381,11 @@
           {
             label: 'Amount',
             data: [data.income, data.expense],
-            backgroundColor: [PALETTE.income, PALETTE.expense],
+            backgroundColor: [incomeFill, expenseFill],
             borderColor: [PALETTE.income, PALETTE.expense],
             borderWidth: 1,
-            borderRadius: 10,
+            borderRadius: 12,
+            borderSkipped: false,
             maxBarThickness: 64
           }
         ]
@@ -401,7 +424,7 @@
     });
 
     const options = baseChartOptions(prefs);
-    options.cutout = '62%';
+    options.cutout = '66%';
     options.plugins.legend.position = 'bottom';
 
     chartInstances[canvasId] = new global.Chart(state.canvas.getContext('2d'), {
@@ -412,9 +435,11 @@
           {
             data: data.values,
             backgroundColor: colors,
-            borderColor: '#211A27',
+            borderColor: 'rgba(23, 17, 27, 0.85)',
             borderWidth: 2,
-            hoverOffset: 4
+            borderRadius: 4,
+            spacing: 2,
+            hoverOffset: 6
           }
         ]
       },
@@ -447,26 +472,32 @@
     if (!state.canRender) return;
 
     destroyChart(canvasId);
+    const ctx = state.canvas.getContext('2d');
     const options = baseChartOptions(prefs);
     options.plugins.legend.display = false;
     options.scales = {
       x: {
-        ticks: { color: '#BEBAC2' },
-        grid: { display: false }
+        ticks: { color: '#BEBAC2', font: { size: 12, weight: '500' } },
+        grid: { display: false },
+        border: { display: false }
       },
       y: {
         beginAtZero: true,
         ticks: {
           color: '#A49DA9',
+          font: { size: 11 },
           callback: function (val) {
             return formatMoney(val, Object.assign({}, prefs, { compactNumbers: true }));
           }
         },
-        grid: { color: 'rgba(255, 255, 255, 0.08)' }
+        grid: { color: 'rgba(255, 255, 255, 0.06)' },
+        border: { display: false }
       }
     };
 
-    chartInstances[canvasId] = new global.Chart(state.canvas.getContext('2d'), {
+    const areaFill = createVerticalGradient(ctx, 'rgba(191, 35, 85, 0.34)', 'rgba(191, 35, 85, 0.0)');
+
+    chartInstances[canvasId] = new global.Chart(ctx, {
       type: 'line',
       data: {
         labels: data.labels,
@@ -475,13 +506,14 @@
             label: 'Monthly Expenses',
             data: data.values,
             borderColor: PALETTE.rose,
-            backgroundColor: 'rgba(191, 35, 85, 0.18)',
+            backgroundColor: areaFill,
             pointBackgroundColor: PALETTE.expense,
             pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 1.5,
             pointRadius: 4,
             pointHoverRadius: 6,
             borderWidth: 2.5,
-            tension: 0.32,
+            tension: 0.35,
             fill: true
           }
         ]

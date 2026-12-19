@@ -28,7 +28,8 @@
       type: 'all',
       category: 'all',
       sort: 'date-desc'
-    }
+    },
+    uiVersion: '1.1-enhanced'
   };
 
   let lastFocusedEl = null;
