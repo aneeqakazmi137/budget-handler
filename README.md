@@ -109,3 +109,10 @@ vercel --prod
 2. Keep changes small and focused on one feature or fix.
 3. Test your change in a browser before you open a pull request.
 4. Open a pull request into `main` and describe what changed.
+
+## Budget Tips
+
+- Record every expense on the same day so your monthly total stays accurate.
+- Set a monthly limit you can keep, then raise it only when your income grows.
+- Add a small amount to a savings goal each week. Small deposits add up.
+- Check the Analytics page at the end of each month to see where your money went.
