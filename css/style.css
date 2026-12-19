@@ -1,69 +1,80 @@
 /* ==========================================================================
    Budget Handler — Design System & Core Styles
-   Design direction: Dark Glass Finance (DESIGN.md)
+   Design direction: Dark Luxury Glassmorphism (plum, lavender, dusty rose)
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
   /* Core palette */
-  --color-canvas: #17111B;
-  --color-surface: #211A27;
-  --color-surface-raised: #2A2330;
-  --color-plum: #351C32;
-  --color-berry: #5A2137;
-  --color-burgundy: #77394C;
-  --color-rose: #BF2355;
-  --color-silver: #BEBAC2;
-  --color-white: #FFFFFF;
-  --color-muted: #A49DA9;
-  --color-blue-accent: #172C53;
+  --color-canvas: #17121D;
+  --color-canvas-deep: #0E0A13;
+  --color-surface: #211827;
+  --color-surface-raised: #2E2236;
+  --color-plum: #39243E;
+  --color-lavender: #C5A4E8;
+  --color-pink: #E8A9C9;
+  --color-mauve: #A77AAB;
+  --color-rose: #E18FB8;
+  --color-silver: #B8ACBC;
+  --color-white: #F8F4FA;
+  --color-muted: #93899D;
 
   /* Semantic colors */
-  --color-income: #78C9A5;
-  --color-expense: #E58A9F;
-  --color-warning: #E6B96A;
-  --color-danger: #E36B78;
-  --color-info: #8DAED6;
+  --color-income: #8FE0BC;
+  --color-expense: #F2A3BF;
+  --color-warning: #F0C878;
+  --color-danger: #F07E93;
+  --color-info: #A9C4E8;
 
   /* Glass tokens */
-  --glass-bg: rgba(42, 35, 48, 0.58);
-  --glass-bg-strong: rgba(33, 26, 39, 0.78);
+  --glass-bg: rgba(255, 255, 255, 0.055);
+  --glass-bg-strong: rgba(33, 24, 39, 0.72);
   --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-border-strong: rgba(255, 255, 255, 0.18);
+  --glass-highlight: rgba(255, 255, 255, 0.1);
+
+  /* Accent gradients */
+  --gradient-primary: linear-gradient(135deg, #C5A4E8 0%, #E8A9C9 100%);
+  --gradient-primary-strong: linear-gradient(135deg, #D3B6F1 0%, #F2BBD6 100%);
+  --gradient-progress: linear-gradient(90deg, #C5A4E8 0%, #E8A9C9 100%);
+  --gradient-warning: linear-gradient(90deg, #F0C878 0%, #F2A3BF 100%);
+  --gradient-danger: linear-gradient(90deg, #F07E93 0%, #D95C7A 100%);
 
   /* Text hierarchy */
-  --text-primary: #FFFFFF;
-  --text-secondary: #BEBAC2;
-  --text-muted: #A49DA9;
+  --text-primary: #F8F4FA;
+  --text-secondary: #B8ACBC;
+  --text-muted: #93899D;
 
   /* Typography */
-  --font-display: "Oswald", "Arial Narrow", Impact, sans-serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
   --font-ui: "DM Sans", Inter, system-ui, sans-serif;
   --font-mono: "Space Mono", "Courier New", monospace;
 
   /* Radii */
-  --radius-control: 12px;
-  --radius-card: 20px;
-  --radius-feature: 24px;
-  --radius-pill: 40px;
+  --radius-control: 14px;
+  --radius-card: 24px;
+  --radius-feature: 28px;
+  --radius-pill: 999px;
 
   /* Spacing scale (8px rhythm, 4px compact) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 22px;
-  --space-6: 28px;
-  --space-8: 40px;
-  --space-10: 48px;
-  --space-12: 64px;
-  --space-16: 80px;
+  --space-5: 20px;
+  --space-6: 26px;
+  --space-8: 36px;
+  --space-10: 44px;
+  --space-12: 56px;
+  --space-16: 72px;
 
   /* Layout & motion */
-  --sidebar-width: 250px;
-  --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --shadow-dialog: 0 24px 64px rgba(10, 6, 14, 0.65);
+  --sidebar-width: 264px;
+  --transition-fast: 200ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  --transition-smooth: 320ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.25);
+  --shadow-dialog: 0 32px 80px rgba(4, 2, 8, 0.7);
 }
 
 /* Base reset & atmosphere */
@@ -88,10 +99,10 @@ body {
   line-height: 1.6;
   color: var(--text-primary);
   background:
-    radial-gradient(ellipse at 12% 8%, rgba(90, 33, 55, 0.38), transparent 42%),
-    radial-gradient(ellipse at 88% 18%, rgba(119, 57, 76, 0.26), transparent 38%),
-    radial-gradient(ellipse at 70% 88%, rgba(23, 44, 83, 0.18), transparent 42%),
-    var(--color-canvas);
+    radial-gradient(ellipse 70% 55% at 8% -8%, rgba(197, 164, 232, 0.16), transparent 62%),
+    radial-gradient(ellipse 60% 50% at 100% 0%, rgba(232, 169, 201, 0.13), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 78% 108%, rgba(167, 122, 171, 0.17), transparent 62%),
+    linear-gradient(160deg, #17121D 0%, #1B1423 48%, #140F1A 100%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -100,14 +111,59 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: -12%;
+  inset: -14%;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 18% 16%, rgba(191, 35, 85, 0.16), transparent 34%),
-    radial-gradient(circle at 82% 24%, rgba(90, 33, 55, 0.28), transparent 36%),
-    radial-gradient(circle at 52% 78%, rgba(53, 28, 50, 0.34), transparent 42%);
-  filter: blur(56px);
+    radial-gradient(circle at 16% 20%, rgba(197, 164, 232, 0.2), transparent 34%),
+    radial-gradient(circle at 84% 22%, rgba(232, 169, 201, 0.16), transparent 36%),
+    radial-gradient(circle at 55% 82%, rgba(167, 122, 171, 0.22), transparent 42%);
+  filter: blur(64px);
+  animation: ambientDrift 26s ease-in-out infinite alternate;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.045), transparent 55%),
+    radial-gradient(ellipse at 50% 120%, rgba(10, 6, 14, 0.55), transparent 60%);
+}
+
+@keyframes ambientDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(2.5%, -1.5%, 0) scale(1.06);
+  }
+}
+
+::selection {
+  background: rgba(197, 164, 232, 0.35);
+  color: #FFFFFF;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(11, 8, 15, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(167, 122, 171, 0.45);
+  border-radius: 999px;
+  border: 2px solid rgba(11, 8, 15, 0.6);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(197, 164, 232, 0.6);
 }
 
 [hidden] {
@@ -126,15 +182,14 @@ body::before {
   border: 0;
 }
 
-h1,
-h2,
-.display-heading {
+h1 {
   font-family: var(--font-display);
-  line-height: 0.98;
-  letter-spacing: 0.01em;
+  line-height: 1.02;
+  letter-spacing: 0.005em;
   margin: 0;
 }
 
+h2,
 h3,
 h4 {
   margin: 0;
@@ -155,7 +210,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-rose);
+  outline: 2px solid var(--color-lavender);
   outline-offset: 2px;
 }
 
