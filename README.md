@@ -1,63 +1,106 @@
 # Budget Handler
 
-**Budget Handler** is a responsive, single-user personal finance management dashboard built with semantic HTML5, CSS3, and Vanilla JavaScript (ES6+). It helps users record income and expenses, organize transactions by category, set and monitor a monthly spending limit, explore spending analytics, and track personal savings goals — all persisted locally in the browser.
+A clean, private personal finance website for tracking income, expenses, monthly budgets, spending analytics, and savings goals. Everything is stored in your browser, with no sign up and no server.
 
-## Technologies Used
+**Live site:** [budget-handler-three.vercel.app](https://budget-handler-three.vercel.app)
 
-- **HTML5**: Semantic single-page application structure (`index.html`) with accessible landmarks, forms, modals, and inline SVG icons.
-- **CSS3**: Custom properties (`css/style.css`, `css/responsive.css`) implementing a Dark Glass Finance theme with responsive breakpoints for desktop, tablet, and mobile.
-- **Vanilla JavaScript (ES6+)**: Modular client-side scripts (`js/storage.js`, `js/transactions.js`, `js/budget.js`, `js/savings.js`, `js/analytics.js`, `js/app.js`) without any frontend framework or build step.
-- **Chart.js (v4.4.7 UMD)**: Client-side chart rendering via CDN with graceful textual fallbacks if offline or unavailable.
-- **Google Fonts**: `Oswald` (display headings), `DM Sans` (UI/body), and `Space Mono` (metadata).
-- **Browser LocalStorage**: Client-side persistence across sessions on the same browser and device.
+---
+
+## Overview
+
+Budget Handler is a single-page application built with plain HTML, CSS, and JavaScript. It needs no build step and no backend. Open the site, add a transaction, and the dashboard updates right away.
+
+The experience starts on a landing page that explains the product. From there, one click opens the full app, which has six views:
+
+| View | What it does |
+| --- | --- |
+| Dashboard | Net balance, monthly income and expenses, remaining budget, charts, recent transactions, and savings progress |
+| Transactions | Add, edit, delete, search, filter, and sort income and expense records |
+| Budget | Set a monthly spending limit and track how much is left |
+| Analytics | Category breakdown, income vs expenses, and monthly spending trend |
+| Savings Goals | Create goals, add contributions, and follow progress |
+| Settings | Currency display, compact numbers, demo data, and data reset |
+
+## Features
+
+- **Landing page** with a hero section, feature highlights, a three-step setup guide, and a privacy note.
+- **Transaction management** with amount, category, date, and an optional note.
+- **Monthly budget tracking** with progress bar and warnings at 80% and 100% of the limit.
+- **Analytics** with period filters, key numbers, and three Chart.js charts. A plain text summary shows if Chart.js is not available.
+- **Savings goals** with target amounts, contributions, and completion progress.
+- **Display preferences** for PKR or USD formatting and compact numbers. This changes the display only and does not convert amounts.
+- **Demo data** that you can load and remove at any time.
+- **Local-only storage** so your data never leaves your device.
+- **Responsive layout** for desktop, tablet, and mobile, including a slide-out sidebar on small screens.
+- **Goku mascot** on the landing page. It shows short budget tips and does not touch your data.
+
+## Tech Stack
+
+- **HTML5** for the page structure, with accessible landmarks, forms, and modals.
+- **CSS3** with custom properties, glass surfaces, and media queries.
+- **Vanilla JavaScript (ES6+)** with no framework and no build tools.
+- **Chart.js 4.4.7** from a CDN for charts.
+- **Google Fonts**: Playfair Display for headings, DM Sans for UI text, and Space Mono for labels.
+- **LocalStorage** for saving all user data in the browser.
 
 ## Project Structure
 
 ```text
 Budget-handler/
-├── index.html              # Single-page application shell, views, and modals
-├── README.md               # Project overview and usage instructions
-├── DESIGN.md               # Visual design system and token specification
-├── PRD (1).md              # Product Requirements Document
-├── AGENTS (1).md           # Engineering and workflow guidelines
+├── index.html                 # Landing page, app shell, views, modals, and mascot markup
+├── assets/
+│   └── landing-hero.webp      # Hero image used on the landing page
 ├── css/
-│   ├── style.css           # Core theme tokens, glass surfaces, layout, and components
-│   └── responsive.css      # Tablet and mobile responsive rules and drawer navigation
-└── js/
-    ├── storage.js          # LocalStorage persistence, validation, formatting, demo data
-    ├── transactions.js     # Transaction CRUD, filtering, sorting, and balance totals
-    ├── budget.js           # Monthly budget calculations and threshold warnings
-    ├── savings.js          # Savings goals creation, editing, contributions, and deletion
-    ├── analytics.js        # Chart.js rendering and textual fallback summaries
-    └── app.js              # SPA navigation, UI rendering, modals, and event wiring
+│   ├── style.css              # Theme tokens, layout, components, and animations
+│   ├── responsive.css         # Tablet and mobile rules, including the sidebar drawer
+│   ├── landing.css            # Landing page styles and the sidebar home button
+│   └── mascot.css             # Goku mascot styles and motion
+├── js/
+│   ├── storage.js             # LocalStorage helpers, validation, formatting, demo data
+│   ├── transactions.js        # Transaction add, edit, delete, filters, sorting, totals
+│   ├── budget.js              # Monthly limit math and threshold warnings
+│   ├── savings.js             # Savings goals and contributions
+│   ├── analytics.js           # Chart.js setup, colours, and text fallbacks
+│   ├── landing.js             # Landing page to app switching and live preview numbers
+│   ├── mascot.js              # Goku mascot messages and rotation
+│   └── app.js                 # Navigation, rendering, modals, and event wiring
+├── README.md                  # Project overview and setup guide
+├── DESIGN.md                  # Design notes and visual direction
+├── PRD (1).md                 # Product requirements document
+├── AGENTS (1).md              # Engineering and workflow notes
+└── .gitignore                 # Local files that should not be committed
 ```
 
-## How to Run Locally
+## Getting Started
 
-Because Budget Handler is a static client-side web application with no build step or backend server, you can run it in either of two ways:
+The project is static, so there is nothing to install or build.
 
-1. **Direct file open**:
-   - Open `index.html` directly in any modern web browser (Chrome, Edge, Firefox, or Safari).
-2. **Local static server (recommended)**:
-   - Using Python 3:
-     ```bash
-     python -m http.server 8000
-     ```
-     Then visit `http://localhost:8000` in your browser.
-   - Or using VS Code **Live Server** extension: right-click `index.html` and select **Open with Live Server**.
+### Open the file directly
 
-## Features
+Open `index.html` in a modern browser such as Chrome, Edge, Firefox, or Safari.
 
-- **Dashboard Overview**: Displays all-time net balance, current month income, current month expenses, remaining monthly budget, income-vs-expense and category charts, recent transactions, and savings goal progress.
-- **Transaction Management**: Add, edit, and delete income and expense transactions with amount, category, local calendar date, and optional note. Search, filter by type or category, and sort by date or amount.
-- **Monthly Budget Tracking**: Set a monthly spending limit and monitor real-time utilization with visual progress indicators and warning banners at 80% (approaching limit) and 100% (exceeded).
-- **Analytics**: View period-filtered KPIs (top expense category, average expense, savings rate) alongside category breakdown, income-vs-expense, and monthly spending trend charts (with text summaries when Chart.js is unavailable).
-- **Savings Goals**: Create, edit, and delete personal savings targets, record contributions, and track completion progress.
-- **Settings & Demo Data**: Switch display currency formatting (`PKR` / `USD`, formatting only without exchange conversion), toggle compact number formatting, load or remove clearly labelled demo data, and clear all local data with confirmation.
+### Use a local server (recommended)
 
-## LocalStorage Limitations
+```bash
+python -m http.server 8000
+```
 
-- **Browser and device specific**: Data saved in LocalStorage stays only in the specific browser and device where it was created. It does not synchronize across devices or browsers.
-- **No cloud backup**: There is no backend database or user account system. Clearing browser site data, cache/storage, or using private/incognito mode will remove or fail to persist records after the session ends.
-- **Storage quota**: Browsers impose a per-origin LocalStorage limit (typically around 5 MB), which is ample for personal text records but not intended for large attachments.
-- **Local-only privacy**: No financial data is transmitted to any external server.
+Then open [http://localhost:8000](http://localhost:8000). You can also use the VS Code **Live Server** extension.
+
+## Deployment
+
+The site is hosted on Vercel and linked to this GitHub repository. To deploy a new version from the command line:
+
+```bash
+vercel --prod
+```
+
+The production URL is [budget-handler-three.vercel.app](https://budget-handler-three.vercel.app).
+
+## Data and Privacy
+
+- **No server or account:** all records stay in your browser's LocalStorage. No financial data is sent anywhere.
+- **One browser, one device:** data does not sync between browsers or devices.
+- **No cloud backup:** clearing site data or using private mode will remove or not keep your records.
+- **Storage limit:** browsers usually allow about 5 MB per site, which is enough for personal text records.
+- **Demo data is optional:** use the Settings page to load it or remove it.
