@@ -24,10 +24,15 @@
 
 /* Below 1024px (768–1023px & down): Off-canvas sidebar drawer */
 @media (max-width: 1023px) {
+  .app-shell {
+    padding-left: 0;
+  }
+
   .sidebar {
     position: fixed;
     top: 0;
     left: 0;
+    bottom: auto;
     height: 100vh;
     width: min(292px, 86vw);
     margin: 0;

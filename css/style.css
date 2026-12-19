@@ -272,6 +272,8 @@ textarea {
   display: flex;
   min-height: 100vh;
   width: 100%;
+  /* Leave room for the fixed sidebar so the page scrolls behind it. */
+  padding-left: calc(var(--sidebar-width) + 40px);
 }
 
 .sidebar-backdrop {
@@ -287,10 +289,12 @@ textarea {
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  position: sticky;
+  position: fixed;
   top: 20px;
-  height: calc(100vh - 40px);
-  margin: 20px 0 20px 20px;
+  left: 20px;
+  bottom: 20px;
+  height: auto;
+  margin: 0;
   display: flex;
   flex-direction: column;
   padding: var(--space-6) var(--space-4) var(--space-4);
