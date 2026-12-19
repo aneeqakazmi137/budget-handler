@@ -10,8 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/responsive.css?v=2">
+  <link rel="stylesheet" href="css/landing.css?v=2">
+  <link rel="stylesheet" href="css/mascot.css?v=3">
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="js/storage.js" defer></script>
@@ -20,8 +22,156 @@
   <script src="js/savings.js" defer></script>
   <script src="js/analytics.js?v=3" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/landing.js?v=2" defer></script>
+  <script src="js/mascot.js?v=2" defer></script>
 </head>
-<body>
+<body class="is-landing">
+  <script>
+    try {
+      if (sessionStorage.getItem('budgetHandler.landingEntered') === '1') {
+        document.body.classList.remove('is-landing');
+      }
+    } catch (e) {}
+  </script>
+
+  <!-- Landing Page (shown before the dashboard) -->
+  <div id="landing" class="landing">
+    <header class="lp-nav">
+      <div class="lp-wrap lp-nav-inner">
+        <a class="lp-logo" href="#lp-top" aria-label="Budget Handler home">
+          <span class="lp-logo-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+            </svg>
+          </span>
+          <span>Budget Handler</span>
+        </a>
+        <nav class="lp-links" aria-label="Landing sections">
+          <a href="#lp-features">Features</a>
+          <a href="#lp-how">How it works</a>
+          <a href="#lp-privacy">Privacy</a>
+        </nav>
+        <button type="button" class="lp-btn lp-btn--primary lp-btn--sm" data-enter-app="dashboard">Open dashboard</button>
+      </div>
+    </header>
+
+    <main id="lp-top" class="lp-main">
+      <section class="lp-wrap lp-hero" aria-labelledby="lp-hero-title">
+        <div class="lp-hero-copy">
+          <span class="lp-pill"><i aria-hidden="true"></i>Your data stays in this browser</span>
+          <h1 id="lp-hero-title">Know where <span class="lp-hero-accent">every rupee</span> goes.</h1>
+          <p class="lp-lead">Log income and expenses, set a monthly limit, and watch your savings goals fill up. One calm dashboard, no sign up.</p>
+          <div class="lp-row">
+            <button type="button" class="lp-btn lp-btn--primary" data-enter-app="dashboard" data-open-tx="true">+ Add Transaction</button>
+            <a class="lp-btn" href="#lp-features">See what&rsquo;s inside</a>
+          </div>
+          <ul class="lp-facts">
+            <li>Income and expenses</li>
+            <li>Category breakdown</li>
+            <li>Savings goals</li>
+          </ul>
+        </div>
+
+        <div class="lp-art">
+          <img src="assets/landing-hero.webp" width="900" height="900" alt="Notebook, calculator and monthly budget sheet on a desk" fetchpriority="high" decoding="async">
+          <div class="lp-chip lp-note lp-n1">Pay bills!</div>
+          <div class="lp-chip lp-note lp-n2">Cut costs!</div>
+          <div class="lp-chip lp-inc"><small>Monthly income</small><strong id="lp-chip-income">Rs 0</strong></div>
+          <div class="lp-chip lp-goal">
+            <small>Savings goal</small>
+            <strong id="lp-chip-goal-name">Start your first goal</strong>
+            <div class="lp-bar"><span id="lp-chip-goal-bar" style="width: 0%"></span></div>
+          </div>
+          <div class="lp-chip lp-split">
+            <div class="lp-donut" aria-hidden="true"></div>
+            <div><small>Spending split</small><strong>By category</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lp-features" class="lp-section">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <h2>Everything a monthly budget needs.</h2>
+            <p>Five pages, each doing one job. Start with a transaction and the rest fills in by itself.</p>
+          </div>
+          <div class="lp-bento">
+            <div class="lp-tile lp-t1">
+              <h3>Income vs expenses</h3>
+              <p>See the month at a glance. Current balance, income, spending and what is left of your limit.</p>
+              <div class="lp-mini">
+                <div><small>Balance</small><b id="lp-stat-balance">Rs 0</b></div>
+                <div><small>Income</small><b id="lp-stat-income" class="lp-up">Rs 0</b></div>
+                <div><small>Expenses</small><b id="lp-stat-expense" class="lp-dn">Rs 0</b></div>
+              </div>
+            </div>
+            <div class="lp-tile lp-t2">
+              <h3>Monthly limit</h3>
+              <p>Set one number. Budget Handler shows how much is left as you spend.</p>
+            </div>
+            <div class="lp-tile lp-t3">
+              <h3>Analytics</h3>
+              <p>Charts for where money went, month by month.</p>
+            </div>
+            <div class="lp-tile lp-t4">
+              <h3>Savings goals</h3>
+              <p>Name a goal like an emergency fund, set a target and track progress. Small deposits add up, and you can see it happen.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lp-how" class="lp-section">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <h2>Set up in three steps.</h2>
+            <p>No account. Open the page and begin.</p>
+          </div>
+          <div class="lp-steps">
+            <div class="lp-step"><em>1</em><h3>Add a transaction</h3><p>Pick income or expense, a category and an amount.</p></div>
+            <div class="lp-step"><em>2</em><h3>Set your limit</h3><p>Choose how much you want to spend this month.</p></div>
+            <div class="lp-step"><em>3</em><h3>Watch it fill in</h3><p>Balance, charts and goals update right away.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lp-privacy" class="lp-section">
+        <div class="lp-wrap lp-priv">
+          <div class="lp-head">
+            <h2>Private by design.</h2>
+            <p>Your numbers belong to you. Nothing is sent to a server, so there is nothing to leak.</p>
+          </div>
+          <ul>
+            <li><b>Local-only storage</b>Everything is saved in your own browser.</li>
+            <li><b>No sign up</b>No email, no password, no tracking.</li>
+            <li><b>Rupee first</b>Amounts shown in Rs from day one.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="lp-start" class="lp-section">
+        <div class="lp-wrap">
+          <div class="lp-cta">
+            <h2>Start with your first transaction.</h2>
+            <p>It takes under a minute, and your dashboard comes alive.</p>
+            <div class="lp-row">
+              <button type="button" class="lp-btn lp-btn--primary" data-enter-app="dashboard" data-open-tx="true">+ Add Transaction</button>
+              <button type="button" class="lp-btn" data-enter-app="savings" data-open-goal="true">Create a savings goal</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lp-footer">
+      <div class="lp-wrap lp-footer-inner">
+        <span>Budget Handler</span>
+        <span>Built for people who like knowing the number.</span>
+      </div>
+    </footer>
+  </div>
+
   <div class="app-shell">
     <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
@@ -102,6 +252,13 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" id="landing-home-btn" class="sidebar-home-btn" aria-label="Back to the home page">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"/>
+            <path d="M5 9.5V21h14V9.5"/>
+          </svg>
+          <span>Back to home</span>
+        </button>
         <div class="storage-pill">
           <span class="storage-dot" aria-hidden="true"></span>
           <span>Local-only storage</span>
@@ -606,6 +763,83 @@
         <button type="button" id="confirm-ok-btn" class="btn btn-danger">Confirm</button>
       </div>
     </div>
+  </div>
+
+  <!-- Goku: Purple Budget Buddy (text-only funny comments, landing page only) -->
+  <div id="mascot" class="mascot">
+    <div id="mascot-bubble" class="mascot-bubble">
+      <span class="mascot-bubble-kicker">Goku</span>
+      <p id="mascot-text" class="mascot-text"></p>
+    </div>
+    <button type="button" id="mascot-btn" class="mascot-btn" aria-label="Goku, your budget buddy. Click for the next comment.">
+      <svg class="mascot-svg" viewBox="0 0 160 172" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="mascot-body-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#DDBDF7"/>
+            <stop offset="0.55" stop-color="#B58BE0"/>
+            <stop offset="1" stop-color="#8E68BD"/>
+          </linearGradient>
+          <linearGradient id="mascot-bar-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#E8A9C9"/>
+            <stop offset="1" stop-color="#C5A4E8"/>
+          </linearGradient>
+          <radialGradient id="mascot-coin-grad" cx="0.35" cy="0.3" r="0.85">
+            <stop offset="0" stop-color="#FBE7A9"/>
+            <stop offset="0.6" stop-color="#F0C878"/>
+            <stop offset="1" stop-color="#D8A64E"/>
+          </radialGradient>
+          <clipPath id="mascot-head-clip">
+            <rect x="40" y="12" width="80" height="82" rx="33"/>
+          </clipPath>
+        </defs>
+
+        <ellipse cx="80" cy="164" rx="44" ry="7" fill="rgba(8,2,14,0.55)"/>
+
+        <g class="mascot-character">
+          <rect x="50" y="146" width="24" height="16" rx="8" fill="#7C5A96"/>
+          <rect x="86" y="146" width="24" height="16" rx="8" fill="#7C5A96"/>
+
+          <rect x="22" y="98" width="36" height="13" rx="6.5" fill="#AE84D8"/>
+          <rect x="102" y="98" width="36" height="13" rx="6.5" fill="#AE84D8"/>
+
+          <rect x="48" y="82" width="64" height="70" rx="27" fill="url(#mascot-body-grad)"/>
+          <ellipse cx="80" cy="141" rx="20" ry="8" fill="rgba(255,255,255,0.10)"/>
+
+          <rect x="40" y="12" width="80" height="82" rx="33" fill="url(#mascot-body-grad)"/>
+          <ellipse cx="59" cy="26" rx="11" ry="6" fill="rgba(255,255,255,0.22)" transform="rotate(-20 59 26)"/>
+          <rect x="40" y="34" width="80" height="15" fill="#F4E4FF" opacity="0.94" clip-path="url(#mascot-head-clip)"/>
+          <rect x="40" y="49" width="80" height="2.6" fill="rgba(58,24,80,0.16)" clip-path="url(#mascot-head-clip)"/>
+
+          <g class="mascot-eyes">
+            <circle cx="64" cy="70" r="10" fill="#231331"/>
+            <circle cx="96" cy="70" r="10" fill="#231331"/>
+            <circle cx="60.5" cy="66.5" r="3.2" fill="#FFFFFF"/>
+            <circle cx="92.5" cy="66.5" r="3.2" fill="#FFFFFF"/>
+            <circle cx="67.5" cy="74" r="1.5" fill="rgba(255,255,255,0.55)"/>
+            <circle cx="99.5" cy="74" r="1.5" fill="rgba(255,255,255,0.55)"/>
+          </g>
+
+          <ellipse cx="51" cy="82" rx="5.5" ry="3" fill="#E8A9C9" opacity="0.75"/>
+          <ellipse cx="109" cy="82" rx="5.5" ry="3" fill="#E8A9C9" opacity="0.75"/>
+          <path d="M72 82 q4 5 8 0 q4 5 8 0" fill="none" stroke="#231331" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <rect x="4" y="118" width="16" height="34" rx="6" fill="#A77AAB"/>
+          <rect x="140" y="118" width="16" height="34" rx="6" fill="#A77AAB"/>
+          <rect class="mascot-bar" x="12" y="128" width="136" height="13" rx="6.5" fill="url(#mascot-bar-grad)"/>
+
+          <g class="mascot-coin">
+            <circle cx="80" cy="114" r="23" fill="url(#mascot-coin-grad)" stroke="#FBE7A9" stroke-width="3"/>
+            <circle cx="80" cy="114" r="16.5" fill="none" stroke="rgba(120,80,20,0.35)" stroke-width="2" stroke-dasharray="3 4"/>
+            <text x="80" y="120" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="17" font-weight="700" fill="#5A3A12">Rs</text>
+          </g>
+
+          <circle cx="36" cy="134.5" r="12" fill="#F1E2FC" stroke="#C5A4E8" stroke-width="2.5"/>
+          <circle cx="124" cy="134.5" r="12" fill="#F1E2FC" stroke="#C5A4E8" stroke-width="2.5"/>
+
+          <path class="mascot-sparkle" d="M126 74 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill="#F8F4FA"/>
+        </g>
+      </svg>
+    </button>
   </div>
 
   <!-- Toast Notifications -->

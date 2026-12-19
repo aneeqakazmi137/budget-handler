@@ -272,6 +272,8 @@ textarea {
   display: flex;
   min-height: 100vh;
   width: 100%;
+  /* Leave room for the fixed sidebar so the page scrolls behind it. */
+  padding-left: calc(var(--sidebar-width) + 40px);
 }
 
 .sidebar-backdrop {
@@ -287,10 +289,12 @@ textarea {
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  position: sticky;
+  position: fixed;
   top: 20px;
-  height: calc(100vh - 40px);
-  margin: 20px 0 20px 20px;
+  left: 20px;
+  bottom: 20px;
+  height: auto;
+  margin: 0;
   display: flex;
   flex-direction: column;
   padding: var(--space-6) var(--space-4) var(--space-4);
@@ -763,7 +767,7 @@ textarea {
 }
 
 .summary-card {
-  padding: var(--space-6);
+  padding: var(--space-5) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -810,16 +814,17 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 6px var(--space-2);
 }
 
 .semantic-tag {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -840,10 +845,11 @@ textarea {
 .card-kicker,
 .summary-label {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--text-muted);
 }
 
@@ -876,9 +882,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
   width: fit-content;
   white-space: nowrap;
@@ -1157,6 +1163,15 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Dashboard preview keeps rows clean; full actions live in Transactions */
+.dashboard-bottom-grid .tx-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.dashboard-bottom-grid .tx-actions {
+  display: none;
 }
 
 /* ==========================================================================
@@ -1553,11 +1568,42 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .checkbox-label input[type="checkbox"],
 .form-checkbox-group input[type="checkbox"] {
+  display: inline-grid;
+  place-content: center;
   width: 20px;
   height: 20px;
-  accent-color: var(--color-lavender);
+  margin: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 9, 16, 0.55);
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.checkbox-label input[type="checkbox"]::before,
+.form-checkbox-group input[type="checkbox"]::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: #251531;
+  clip-path: polygon(14% 46%, 0 60%, 40% 100%, 100% 22%, 86% 8%, 38% 70%);
+  transform: scale(0);
+  transition: transform 160ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.checkbox-label input[type="checkbox"]:checked,
+.form-checkbox-group input[type="checkbox"]:checked {
+  background: var(--gradient-primary);
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 0 3px rgba(197, 164, 232, 0.14);
+}
+
+.checkbox-label input[type="checkbox"]:checked::before,
+.form-checkbox-group input[type="checkbox"]:checked::before {
+  transform: scale(1);
 }
 
 /* Segmented Control (Income / Expense toggle) */
@@ -1693,6 +1739,12 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.modal-dialog form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
