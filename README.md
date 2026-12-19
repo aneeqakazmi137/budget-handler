@@ -95,8 +95,6 @@ The site is hosted on Vercel and linked to this GitHub repository. To deploy a n
 vercel --prod
 ```
 
-The production URL is [budget-handler-three.vercel.app](https://budget-handler-three.vercel.app).
-
 ## Data and Privacy
 
 - **No server or account:** all records stay in your browser's LocalStorage. No financial data is sent anywhere.
