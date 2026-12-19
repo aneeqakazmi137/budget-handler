@@ -1165,7 +1165,7 @@ textarea {
 
 .budget-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, 390px) minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
@@ -1181,8 +1181,10 @@ textarea {
 
 .budget-month-label {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-lavender);
 }
 
 .budget-metrics-grid,
@@ -1193,48 +1195,62 @@ textarea {
 }
 
 .budget-metric {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
-.budget-metric__value {
-  font-size: 1.2rem;
+.budget-metric:hover {
+  border-color: rgba(197, 164, 232, 0.3);
+  background: linear-gradient(155deg, rgba(197, 164, 232, 0.1), rgba(255, 255, 255, 0.025));
+}
+
+.budget-metric__value,
+.budget-metric-value {
+  font-size: 1.3rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 .progress-track {
   width: 100%;
-  height: 14px;
+  height: 12px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .progress-fill {
   height: 100%;
   width: 0%;
   border-radius: var(--radius-pill);
-  background: var(--color-income);
-  transition: width 220ms ease-out, background-color var(--transition-fast);
+  background: var(--gradient-progress);
+  box-shadow: 0 0 14px rgba(232, 169, 201, 0.5);
+  transition: width 700ms cubic-bezier(0.22, 0.8, 0.24, 1), background var(--transition-fast);
 }
 
 .progress-fill.is-normal {
-  background: var(--color-income);
+  background: var(--gradient-progress);
+  box-shadow: 0 0 14px rgba(232, 169, 201, 0.5);
 }
 
 .progress-fill.is-warning {
-  background: var(--color-warning);
+  background: var(--gradient-warning);
+  box-shadow: 0 0 14px rgba(240, 200, 120, 0.5);
 }
 
 .progress-fill.is-exceeded {
-  background: var(--color-danger);
+  background: var(--gradient-danger);
+  box-shadow: 0 0 14px rgba(240, 126, 147, 0.55);
 }
 
 .warning-banner {
@@ -1242,20 +1258,21 @@ textarea {
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: 16px;
   font-size: 0.9rem;
   font-weight: 500;
+  line-height: 1.5;
 }
 
 .warning-banner.is-warning {
-  background: rgba(230, 185, 106, 0.14);
-  border: 1px solid rgba(230, 185, 106, 0.42);
+  background: linear-gradient(135deg, rgba(240, 200, 120, 0.16), rgba(242, 163, 191, 0.08));
+  border: 1px solid rgba(240, 200, 120, 0.42);
   color: var(--color-warning);
 }
 
 .warning-banner.is-exceeded {
-  background: rgba(227, 107, 120, 0.16);
-  border: 1px solid rgba(227, 107, 120, 0.45);
+  background: linear-gradient(135deg, rgba(240, 126, 147, 0.18), rgba(217, 92, 122, 0.08));
+  border: 1px solid rgba(240, 126, 147, 0.46);
   color: var(--color-danger);
 }
 
