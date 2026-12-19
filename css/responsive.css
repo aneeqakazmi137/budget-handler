@@ -1,14 +1,13 @@
 /* ==========================================================================
    Budget Handler — Responsive Breakpoints
-   Breakpoints per DESIGN.md:
    - >= 1280px : Full dashboard layout with capped content width
-   - 1024–1279px: Sidebar plus flexible dashboard grid
+   - 1024–1279px: Floating sidebar plus flexible dashboard grid
    - 768–1023px : Two-column dashboard where content permits, drawer nav
    - 400–767px  : Single-column dashboard, stacked rows & cards
    - < 400px    : Single column, compact headings, drawer nav
    ========================================================================== */
 
-/* 1024px – 1279px: Compact desktop padding & 2-col summary option if tight */
+/* 1024px – 1279px: Compact desktop padding */
 @media (max-width: 1279px) {
   .main-wrapper {
     padding: var(--space-6) var(--space-6) var(--space-10);
@@ -16,6 +15,10 @@
 
   .summary-grid {
     gap: var(--space-4);
+  }
+
+  .summary-card {
+    padding: var(--space-5);
   }
 }
 
@@ -26,9 +29,11 @@
     top: 0;
     left: 0;
     height: 100vh;
-    width: min(280px, 85vw);
-    transform: translateX(-100%);
-    transition: transform var(--transition-fast);
+    width: min(292px, 86vw);
+    margin: 0;
+    border-radius: 0 var(--radius-feature) var(--radius-feature) 0;
+    transform: translateX(-105%);
+    transition: transform var(--transition-smooth);
     z-index: 50;
     box-shadow: var(--shadow-dialog);
   }
@@ -39,6 +44,7 @@
 
   .sidebar-backdrop.is-open {
     display: block;
+    animation: backdropIn 220ms ease-out;
   }
 
   #menu-toggle-btn {
@@ -82,6 +88,10 @@
     margin-bottom: var(--space-6);
   }
 
+  .page-title {
+    font-size: clamp(2rem, 10vw, 2.5rem);
+  }
+
   .header-actions {
     width: 100%;
     justify-content: space-between;
@@ -102,9 +112,23 @@
     grid-template-columns: 1fr;
   }
 
+  .summary-card {
+    padding: var(--space-5);
+  }
+
   .chart-box {
-    height: 240px;
+    height: 250px;
     min-height: 220px;
+  }
+
+  .panel,
+  .chart-panel,
+  .budget-form,
+  .budget-form-card,
+  .budget-status-card,
+  .goal-card,
+  .settings-card {
+    padding: var(--space-5);
   }
 
   /* Stacked transaction rows */
@@ -166,7 +190,7 @@
   }
 
   .page-title {
-    font-size: 1.75rem;
+    font-size: 1.85rem;
   }
 
   .summary-card,
