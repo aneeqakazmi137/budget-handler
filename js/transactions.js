@@ -210,7 +210,7 @@
    * @param {object} input
    * @returns {{ ok: boolean, transaction?: object, transactions?: Array, error?: string }}
    */
-  function addTransaction(input) {
+  async function addTransaction(input) {
     const check = validateTransactionInput(input);
     if (!check.ok) {
       return { ok: false, error: check.error };
@@ -237,9 +237,9 @@
     const next = [newTx].concat(current);
 
     if (BH.Storage && typeof BH.Storage.saveTransactions === 'function') {
-      const saved = BH.Storage.saveTransactions(next);
+      const saved = await BH.Storage.saveTransactions(next);
       if (!saved || saved.ok === false) {
-        return { ok: false, error: (saved && saved.error) || 'Failed to save transaction to local storage.' };
+        return { ok: false, error: (saved && saved.error) || 'Failed to save transaction to SQLite.' };
       }
     }
 
@@ -252,7 +252,7 @@
    * @param {object} updates
    * @returns {{ ok: boolean, transaction?: object, transactions?: Array, error?: string }}
    */
-  function updateTransaction(id, updates) {
+  async function updateTransaction(id, updates) {
     if (!id) {
       return { ok: false, error: 'Transaction ID is required.' };
     }
@@ -293,7 +293,7 @@
     next[idx] = updatedTx;
 
     if (BH.Storage && typeof BH.Storage.saveTransactions === 'function') {
-      const saved = BH.Storage.saveTransactions(next);
+      const saved = await BH.Storage.saveTransactions(next);
       if (!saved || saved.ok === false) {
         return { ok: false, error: (saved && saved.error) || 'Failed to save updated transaction.' };
       }
@@ -307,7 +307,7 @@
    * @param {string} id
    * @returns {{ ok: boolean, transactions?: Array, error?: string }}
    */
-  function deleteTransaction(id) {
+  async function deleteTransaction(id) {
     if (!id) {
       return { ok: false, error: 'Transaction ID is required.' };
     }
@@ -322,7 +322,7 @@
     }
 
     if (BH.Storage && typeof BH.Storage.saveTransactions === 'function') {
-      const saved = BH.Storage.saveTransactions(next);
+      const saved = await BH.Storage.saveTransactions(next);
       if (!saved || saved.ok === false) {
         return { ok: false, error: (saved && saved.error) || 'Failed to delete transaction from storage.' };
       }

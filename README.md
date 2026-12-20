@@ -1,6 +1,6 @@
 # Budget Handler
 
-A clean, private personal finance website for tracking income, expenses, monthly budgets, spending analytics, and savings goals. Everything is stored in your browser, with no sign up and no server.
+A personal finance website for tracking income, expenses, monthly budgets, spending analytics, and savings goals. Local profiles keep each dashboard separate in the browser's SQLite database; no application server is used.
 
 **Live site:** [budget-handler-three.vercel.app](https://budget-handler-three.vercel.app)
 
@@ -8,7 +8,7 @@ A clean, private personal finance website for tracking income, expenses, monthly
 
 ## Overview
 
-Budget Handler is a single-page application built with plain HTML, CSS, and JavaScript. It needs no build step and no backend. Open the site, add a transaction, and the dashboard updates right away.
+Budget Handler is a single-page application built with plain HTML, CSS, and JavaScript. It needs no build step or application backend. Open the site over HTTP(S), add a transaction, and the dashboard updates right away.
 
 The experience starts on a landing page that explains the product. From there, one click opens the full app, which has six views:
 
@@ -30,7 +30,8 @@ The experience starts on a landing page that explains the product. From there, o
 - **Savings goals** with target amounts, contributions, and completion progress.
 - **Display preferences** for PKR or USD formatting and compact numbers. This changes the display only and does not convert amounts.
 - **Demo data** that you can load and remove at any time.
-- **Local-only storage** so your data never leaves your device.
+- **Local SQLite database** using SQLite WebAssembly, with the database file persisted in browser IndexedDB.
+- **Local profile sign-in** with per-profile data separation and salted PBKDF2 password hashes.
 - **Responsive layout** for desktop, tablet, and mobile, including a slide-out sidebar on small screens.
 - **Goku mascot** on the landing page. It shows short budget tips and does not touch your data.
 
@@ -40,8 +41,9 @@ The experience starts on a landing page that explains the product. From there, o
 - **CSS3** with custom properties, glass surfaces, and media queries.
 - **Vanilla JavaScript (ES6+)** with no framework and no build tools.
 - **Chart.js 4.4.7** from a CDN for charts.
+- **SQLite WebAssembly 1.13.0** from a CDN, persisted locally in IndexedDB.
+- **Web Crypto API** for local password hashing.
 - **Google Fonts**: Playfair Display for headings, DM Sans for UI text, and Space Mono for labels.
-- **LocalStorage** for saving all user data in the browser.
 
 ## Project Structure
 
@@ -54,9 +56,10 @@ Budget-handler/
 │   ├── style.css              # Theme tokens, layout, components, and animations
 │   ├── responsive.css         # Tablet and mobile rules, including the sidebar drawer
 │   ├── landing.css            # Landing page styles and the sidebar home button
-│   └── mascot.css             # Goku mascot styles and motion
+│   ├── mascot.css             # Goku mascot styles and motion
+│   └── auth.css               # Local sign-in and profile creation screen
 ├── js/
-│   ├── storage.js             # LocalStorage helpers, validation, formatting, demo data
+│   ├── storage.js             # SQLite setup, migration, validation, formatting, demo data
 │   ├── transactions.js        # Transaction add, edit, delete, filters, sorting, totals
 │   ├── budget.js              # Monthly limit math and threshold warnings
 │   ├── savings.js             # Savings goals and contributions
@@ -73,19 +76,15 @@ Budget-handler/
 
 ## Getting Started
 
-The project is static, so there is nothing to install or build.
+The project is static, so there is nothing to install or build. Serve it over localhost or HTTPS so the browser can initialize SQLite and use Web Crypto for password hashing.
 
-### Open the file directly
-
-Open `index.html` in a modern browser such as Chrome, Edge, Firefox, or Safari.
-
-### Use a local server (recommended)
+### Use a local server
 
 ```bash
 python -m http.server 8000
 ```
 
- You can also use the VS Code **Live Server** extension.
+Then open `http://localhost:8000` in a modern browser. You can also use the VS Code **Live Server** extension.
 
 ## Deployment
 
@@ -97,10 +96,14 @@ vercel --prod
 
 ## Data and Privacy
 
-- **No server or account:** all records stay in your browser's LocalStorage. No financial data is sent anywhere.
-- **One browser, one device:** data does not sync between browsers or devices.
+- **Local accounts only:** usernames, salted password hashes, and profile data stay in this browser's SQLite database. Passwords are never stored as plain text.
+- **Not server-grade authentication:** anyone with access to this browser's developer tools or site data can inspect or change the local database. Use this only as a convenience lock, not to protect sensitive information.
+- **One browser, one device:** profiles and data do not sync between browsers or devices.
 - **No cloud backup:** clearing site data or using private mode will remove or not keep your records.
-- **Storage limit:** browsers usually allow about 5 MB per site, which is enough for personal text records.
+- **Browser storage quota:** available space depends on the browser and device; clearing site data removes the database.
+- **Existing data:** the first local account created receives existing Budget Handler records. Other accounts start with separate, empty dashboards.
+- **Password recovery:** there is no server or password reset; a forgotten local password cannot be recovered.
+- **Third-party assets:** the SQLite WebAssembly library and Chart.js are loaded from CDNs; financial data is not sent to them.
 - **Demo data is optional:** use the Settings page to load it or remove it.
 
 ## Contributing

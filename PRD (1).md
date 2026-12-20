@@ -6,17 +6,17 @@
 **Version:** 1.0  
 **Status:** Approved project baseline  
 **Implementation:** HTML5, CSS3, Vanilla JavaScript  
-**Application model:** Single-user, browser-local finance dashboard
+**Application model:** Browser-local finance dashboard with separate local profiles
 
 ---
 
 ## 1. Product Overview
 
-Budget Handler is a responsive personal finance management website that helps one user record income and expenses, organize transactions, set a monthly spending limit, understand spending patterns, and track savings goals.
+Budget Handler is a responsive personal finance management website that helps a user record income and expenses, organize transactions, set a monthly spending limit, understand spending patterns, and track savings goals. Multiple local profiles may use the same browser while keeping their dashboards separate.
 
 The product is a practical finance-tracking tool. It is **not** a banking application, payment service, investment platform, or source of professional financial advice.
 
-The website will be implemented using the core technologies taught in the Web Technologies course: semantic HTML, CSS, and plain JavaScript. User data will be persisted in the browser using LocalStorage. No server-side backend or account system is required for the approved first version.
+The website will be implemented using semantic HTML, CSS, and plain JavaScript. User data and local profile credentials will be persisted in a SQLite database compiled to WebAssembly, with the database file stored in browser IndexedDB. No server-side backend is used.
 
 ## 2. Problem Statement
 
@@ -32,12 +32,12 @@ Budget Handler addresses this problem by providing a simple, organized interface
 4. Let the user set and monitor a monthly spending budget.
 5. Present spending patterns through readable summaries and charts.
 6. Let the user create and track personal savings goals.
-7. Preserve data between browser sessions on the same browser and device.
+7. Preserve each profile's data between browser sessions on the same browser and device.
 8. Demonstrate practical use of HTML, CSS, and JavaScript concepts taught in the course.
 
 ## 4. Target User
 
-The first release is designed for one person who wants a straightforward way to manage personal finances.
+The first release is designed for people sharing one browser/device who want separate local finance profiles.
 
 Typical use cases include:
 - A student tracking pocket money and daily spending.
@@ -45,7 +45,7 @@ Typical use cases include:
 - A beginner who wants a simple budget overview.
 - A saver monitoring progress towards a personal goal.
 
-The application does not support multiple profiles, shared household budgets, or team access in version 1.0.
+The application does not support shared household budgets or team access in version 1.0.
 
 ## 5. Product Scope
 
@@ -62,7 +62,8 @@ The application does not support multiple profiles, shared household budgets, or
 - Spending summaries and charts.
 - Savings goals and progress updates.
 - Basic settings, including display preferences and currency selection where implemented.
-- LocalStorage persistence.
+- Local SQLite persistence using SQLite WebAssembly and IndexedDB.
+- Local profile registration and sign-in with per-profile data separation.
 - Form validation and helpful empty/error/success states.
 - Responsive desktop, tablet, and mobile layouts.
 - Sample/demo data option or a clear empty state for first-time use.
@@ -73,8 +74,8 @@ The application does not support multiple profiles, shared household budgets, or
 - Online payments, transfers, or payment processing.
 - Investment, loan, or cryptocurrency management.
 - Business accounting or tax filing.
-- Multi-user accounts, registration, or cloud synchronization.
-- Server-side database or authentication.
+- Server-backed accounts or authentication.
+- Cloud synchronization or sharing profiles across devices.
 - AI financial advice.
 - Real-time collaboration.
 - Paid APIs or services.
@@ -234,24 +235,27 @@ Provide simple settings appropriate to a local-only application:
 - Clear all local application data, protected by a confirmation step.
 - Optional load/reset demo data controls, clearly labelled.
 
-Do not request or store passwords, bank logins, card numbers, or other sensitive credentials.
+Do not request or store bank logins, card numbers, or other sensitive credentials. Local profile passwords must never be stored as plain text; store salted PBKDF2 hashes only.
 
 ### FR-11 — Local persistence
 
-Use browser LocalStorage to save:
+Use a local SQLite database, persisted in browser IndexedDB, to save per-profile:
 - Transactions.
 - Monthly budget settings.
 - Savings goals.
 - Basic user preferences.
+- Profile usernames and salted password hashes.
 
 The application shall:
 - Load saved data on startup.
 - Save changes after successful user actions.
-- Handle missing, malformed, or inaccessible LocalStorage data gracefully.
+- Handle missing, malformed, or inaccessible database data gracefully.
 - Use a consistent, versioned storage structure where practical.
 - Avoid overwriting valid saved data with empty defaults during a parsing error.
 
-LocalStorage is browser- and device-specific. Data will not automatically synchronize across devices and may be removed if browser data is cleared.
+The database is browser- and device-specific. Data will not automatically synchronize across devices and may be removed if browser site data is cleared. Migrate existing Budget Handler records to the first local profile created.
+
+Local profile sign-in is a convenience lock, not server-grade authentication or secure authorization. Anyone with access to browser developer tools or site data can inspect or modify the database. Do not use it to protect sensitive information.
 
 ## 8. Data Model
 
@@ -335,7 +339,7 @@ These are logical examples, not a requirement to use a backend or a particular d
 
 ### Privacy
 - Keep data in the user's browser.
-- Clearly communicate that this is local storage, not cloud backup.
+- Clearly communicate that profiles are browser-local, not cloud accounts or backup.
 - Never transmit financial records to an external service.
 - Do not include real personal financial information in screenshots or demo data.
 
@@ -346,7 +350,7 @@ These are logical examples, not a requirement to use a backend or a particular d
 2. User selects Add Income or Add Expense.
 3. User completes the form.
 4. JavaScript validates the input.
-5. The transaction is saved to LocalStorage.
+5. The transaction is saved to SQLite.
 6. The interface refreshes the transaction list and all dependent summaries.
 
 ### Edit a transaction
@@ -400,23 +404,23 @@ The first release is considered complete when:
 11. The layout works at desktop, tablet, and mobile widths.
 12. The interface follows DESIGN.md.
 13. The application uses HTML, CSS, and Vanilla JavaScript without an unapproved framework.
-14. The README explains how to run the project and its LocalStorage limitations.
+14. The README explains how to run the project, local profile behavior, and browser-local SQLite limitations.
 
 ## 13. Development Constraints
 
 - Required: HTML5, CSS3, Vanilla JavaScript.
-- Allowed: LocalStorage and a small client-side chart library such as Chart.js.
+- Allowed: SQLite WebAssembly persisted in IndexedDB and a small client-side chart library such as Chart.js.
 - No React, Next.js, Vue, Angular, Svelte, or other frontend framework.
 - No TypeScript or build system unless the instructor explicitly changes the requirements.
 - No paid APIs, subscriptions, or hosted backend.
 - No Firebase requirement for this web version.
-- Do not introduce dependencies without explaining their purpose and obtaining project-owner approval.
+- SQLite WebAssembly is an approved runtime dependency for browser-local persistence. Local profile sign-in uses browser Web Crypto; explain any other new dependencies and obtain project-owner approval.
 
 ## 14. Risks and Mitigations
 
 | Risk | Mitigation |
 |---|---|
-| LocalStorage data is cleared | Explain local-only storage; offer export/import only if time permits |
+| Browser site data is cleared or local password is forgotten | Explain local-only storage and lack of password recovery; offer export/import only if time permits |
 | Invalid or malformed saved data | Validate on load and preserve recoverable data |
 | Incorrect totals | Centralize calculation functions and test edge cases |
 | Chart library unavailable | Provide textual summaries and graceful fallback |

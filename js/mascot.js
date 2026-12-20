@@ -10,7 +10,7 @@
     landing: [
       "Hi! I'm Goku. I guard your wallet and bite overspending.",
       'Your money stays in this browser. So do I. Rent-free.',
-      'No sign up, no passwords. Even I do not know your birthday.',
+      'Local profiles keep dashboards separate on this device.',
       'Scroll down for the tour. I will wait here and look cute.'
     ]
   };

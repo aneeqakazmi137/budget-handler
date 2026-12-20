@@ -1,0 +1,115 @@
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(197, 164, 232, 0.18), transparent 42%),
+    radial-gradient(ellipse at 88% 82%, rgba(232, 169, 201, 0.14), transparent 44%),
+    rgba(14, 10, 19, 0.94);
+}
+
+.auth-screen[hidden],
+.auth-form[hidden] {
+  display: none;
+}
+
+body.is-unauthenticated #landing,
+body.is-unauthenticated .app-shell {
+  display: none !important;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 40px);
+}
+
+.auth-brand {
+  display: inline-block;
+  margin-bottom: 22px;
+  color: var(--color-lavender);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+}
+
+.auth-subtitle {
+  margin: 8px 0 24px;
+  color: var(--text-secondary);
+}
+
+.auth-form {
+  display: grid;
+  gap: 18px;
+}
+
+.auth-form input[type="password"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: var(--radius-control);
+  background: rgba(12, 9, 16, 0.55);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.auth-form input[type="password"]:focus {
+  outline: none;
+  border-color: rgba(197, 164, 232, 0.75);
+  box-shadow: 0 0 0 4px rgba(197, 164, 232, 0.16);
+}
+
+.auth-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.auth-switch {
+  margin: 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.auth-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-lavender);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+.auth-message {
+  margin: 18px 0 0;
+  color: var(--color-danger);
+}
+
+.auth-notice {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 480px) {
+  .auth-screen {
+    padding: 14px;
+  }
+}
