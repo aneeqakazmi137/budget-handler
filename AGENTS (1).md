@@ -23,10 +23,10 @@ Do not assume that a feature is approved simply because it is common in finance 
 ## 2. Project Identity
 
 **Name:** Budget Handler  
-**Purpose:** Single-user personal finance tracking website  
+**Purpose:** Personal finance tracking website with browser-local profiles
 **Course:** Web Technologies  
 **Primary stack:** HTML5, CSS3, Vanilla JavaScript  
-**Persistence:** Browser LocalStorage  
+**Persistence:** SQLite WebAssembly persisted in browser IndexedDB
 **Design direction:** Dark Glass Finance
 
 This is a course project intended to demonstrate the fundamentals of web development. The code must remain understandable and explainable to a student.
@@ -37,7 +37,8 @@ This is a course project intended to demonstrate the fundamentals of web develop
 - Semantic HTML5.
 - Modern CSS3.
 - Plain browser JavaScript (ES6+).
-- LocalStorage for local persistence.
+- SQLite WebAssembly with IndexedDB for local persistence.
+- Browser Web Crypto for local profile password hashing.
 - Chart.js may be used for charts if needed.
 - Lucide icons may be used through an approved browser-friendly method, or use simple inline SVG/icons where appropriate.
 
@@ -47,7 +48,7 @@ This is a course project intended to demonstrate the fundamentals of web develop
 - Node-based application frameworks or a server runtime.
 - Tailwind, Bootstrap, Material UI, or another CSS framework.
 - Firebase, Supabase, or a cloud database.
-- Authentication or multi-user functionality.
+- Server-backed authentication, cloud profiles, or multi-device sync.
 - Paid APIs, premium assets, or paid dependencies.
 - A bundler/build system that is not needed for this static project.
 
@@ -104,19 +105,19 @@ BUDGET-HANDLER/
 
 Do not create empty placeholder files or unnecessary folders. If a smaller structure is clearer for the current implementation, use it and update the README.
 
-## 6. Data and LocalStorage Rules
+## 6. Browser-Local Data and Profile Rules
 
 - Keep storage access centralized in `storage.js` or an equivalent small module.
-- Use consistent, documented storage keys, preferably namespaced, such as `budgetHandler.transactions`.
-- Consider a storage schema version.
-- Parse stored JSON defensively with `try/catch`.
+- Use consistent, documented SQLite tables and a storage schema version.
+- Parse legacy LocalStorage values defensively during the one-time migration.
 - Validate loaded records before using them.
 - Do not overwrite malformed or potentially recoverable user data with empty defaults without warning.
 - Save only after a successful validated operation.
 - Use stable unique IDs for transactions and savings goals.
 - Update dependent dashboard summaries after create, edit, or delete operations.
-- Do not store passwords, bank credentials, card numbers, or other sensitive authentication data.
-- Clearly explain that LocalStorage is specific to the current browser/device and is not cloud backup.
+- Never store plain-text passwords. Local profile passwords may be persisted only as salted PBKDF2 hashes, and the UI must explain the local login's security limitations.
+- Do not store bank credentials, card numbers, or other sensitive authentication data.
+- Clearly explain that browser-local profiles are specific to the current browser/device and are not cloud backup.
 
 ## 7. Financial Calculation Rules
 

@@ -17,6 +17,7 @@
   };
 
   const state = {
+    currentUser: null,
     transactions: [],
     budget: null,
     savings: [],
@@ -34,6 +35,7 @@
 
   let lastFocusedEl = null;
   let confirmCallback = null;
+  let applicationInitialized = false;
 
   /* ========================================================================
      Helpers
@@ -109,7 +111,9 @@
     state.preferences = loaded.preferences || { currency: 'PKR', compactNumbers: false };
     return {
       hadCorruption: Boolean(loaded.hadCorruption),
-      storageAvailable: loaded.storageAvailable !== false
+      storageAvailable: loaded.storageAvailable !== false,
+      legacyStorageUnavailable: Boolean(loaded.legacyStorageUnavailable),
+      legacyCleanupFailed: Boolean(loaded.legacyCleanupFailed)
     };
   }
 
@@ -263,8 +267,8 @@
       openConfirmModal(
         'Delete Transaction',
         'Are you sure you want to delete this ' + tx.type + ' record (' + formatMoney(tx.amount) + ')?',
-        function () {
-          const res = BH.Transactions.deleteTransaction(tx.id);
+        async function () {
+          const res = await BH.Transactions.deleteTransaction(tx.id);
           if (res.ok) {
             syncStateFromStorage();
             renderAll();
@@ -716,8 +720,8 @@
         openConfirmModal(
           'Delete Savings Goal',
           'Are you sure you want to delete "' + goal.name + '"?',
-          function () {
-            const res = BH.Savings.deleteGoal(goal.id);
+          async function () {
+              const res = await BH.Savings.deleteGoal(goal.id);
             if (res.ok) {
               syncStateFromStorage();
               renderAll();
@@ -929,6 +933,27 @@
      ======================================================================== */
 
   function bindEvents() {
+    const logoutBtn = byId('logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        const result = BH.Storage.signOut();
+        if (!result.ok) {
+          showToast(result.error || 'Could not sign out.', 'error');
+          return;
+        }
+        state.currentUser = null;
+        state.transactions = [];
+        state.budget = null;
+        state.savings = [];
+        state.preferences = { currency: 'PKR', compactNumbers: false };
+        byId('auth-screen').hidden = false;
+        document.body.classList.add('is-unauthenticated', 'is-landing');
+        setAuthMode('login');
+        const loginUsername = byId('auth-login-username');
+        if (loginUsername) loginUsername.focus();
+      });
+    }
+
     // Sidebar navigation
     const navItems = document.querySelectorAll('.nav-item[data-view]');
     for (let i = 0; i < navItems.length; i += 1) {
@@ -1012,11 +1037,11 @@
     // Budget form
     const budgetForm = byId('budget-form');
     if (budgetForm) {
-      budgetForm.addEventListener('submit', function (e) {
+      budgetForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const input = byId('budget-limit-input');
         const errEl = byId('budget-limit-error');
-        const res = BH.Budget.setMonthlyBudget(
+        const res = await BH.Budget.setMonthlyBudget(
           input ? input.value : '',
           getCurrentMonth(),
           state.preferences.currency
@@ -1065,9 +1090,9 @@
     const clearAllBtn = byId('clear-all-btn');
 
     if (prefCurrency) {
-      prefCurrency.addEventListener('change', function () {
+      prefCurrency.addEventListener('change', async function () {
         const nextPrefs = Object.assign({}, state.preferences, { currency: this.value });
-        const res = BH.Storage.savePreferences(nextPrefs);
+        const res = await BH.Storage.savePreferences(nextPrefs);
         if (res && res.ok !== false) {
           state.preferences = nextPrefs;
           renderAll();
@@ -1079,9 +1104,9 @@
     }
 
     if (prefCompact) {
-      prefCompact.addEventListener('change', function () {
+      prefCompact.addEventListener('change', async function () {
         const nextPrefs = Object.assign({}, state.preferences, { compactNumbers: this.checked });
-        const res = BH.Storage.savePreferences(nextPrefs);
+        const res = await BH.Storage.savePreferences(nextPrefs);
         if (res && res.ok !== false) {
           state.preferences = nextPrefs;
           renderAll();
@@ -1093,8 +1118,12 @@
     }
 
     if (loadDemoBtn) {
-      loadDemoBtn.addEventListener('click', function () {
-        BH.Storage.loadDemoData();
+      loadDemoBtn.addEventListener('click', async function () {
+        const result = await BH.Storage.loadDemoData();
+        if (result && result.ok === false) {
+          showToast(result.error || 'Failed to load demo data.', 'error');
+          return;
+        }
         syncStateFromStorage();
         renderAll();
         showToast('Demo data loaded.', 'success');
@@ -1102,8 +1131,12 @@
     }
 
     if (clearDemoBtn) {
-      clearDemoBtn.addEventListener('click', function () {
-        BH.Storage.clearDemoData();
+      clearDemoBtn.addEventListener('click', async function () {
+        const result = await BH.Storage.clearDemoData();
+        if (result && result.ok === false) {
+          showToast(result.error || 'Failed to remove demo data.', 'error');
+          return;
+        }
         syncStateFromStorage();
         renderAll();
         showToast('Demo data removed.', 'info');
@@ -1113,15 +1146,20 @@
     if (clearAllBtn) {
       clearAllBtn.addEventListener('click', function () {
         openConfirmModal(
-          'Clear All Local Data',
+          'Clear All Browser Data',
           'This will permanently delete all transactions, monthly budgets, savings goals, and preferences from this browser.',
-          function () {
-            const res = BH.Storage.clearAllData();
+          async function () {
+            const res = await BH.Storage.clearAllData();
             if (res && res.ok !== false) {
-              syncStateFromStorage();
+              const status = syncStateFromStorage();
               state.analyticsPeriod = getCurrentMonth();
               renderAll();
-              showToast('All local data cleared.', 'warning');
+              showToast(
+                (res.warning || (status.legacyCleanupFailed
+                  ? 'SQLite data was cleared, but old browser storage could not be removed.'
+                  : 'All local data cleared.')),
+                res.warning || status.legacyCleanupFailed ? 'warning' : 'success'
+              );
             } else {
               showToast((res && res.error) || 'Failed to clear local data.', 'error');
             }
@@ -1146,7 +1184,7 @@
 
     const txForm = byId('tx-form');
     if (txForm) {
-      txForm.addEventListener('submit', function (e) {
+      txForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const id = byId('tx-id').value;
         const type = byId('tx-type-income').checked ? 'income' : 'expense';
@@ -1157,8 +1195,8 @@
         const errEl = byId('tx-form-error');
 
         const res = id
-          ? BH.Transactions.updateTransaction(id, { type: type, amount: amount, category: category, date: date, note: note })
-          : BH.Transactions.addTransaction({ type: type, amount: amount, category: category, date: date, note: note });
+          ? await BH.Transactions.updateTransaction(id, { type: type, amount: amount, category: category, date: date, note: note })
+          : await BH.Transactions.addTransaction({ type: type, amount: amount, category: category, date: date, note: note });
 
         if (!res.ok) {
           if (errEl) {
@@ -1178,7 +1216,7 @@
     // Goal Modal form
     const goalForm = byId('goal-form');
     if (goalForm) {
-      goalForm.addEventListener('submit', function (e) {
+      goalForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const id = byId('goal-id').value;
         const name = byId('goal-name').value;
@@ -1187,8 +1225,8 @@
         const errEl = byId('goal-form-error');
 
         const res = id
-          ? BH.Savings.updateGoal(id, { name: name, targetAmount: targetAmount, savedAmount: savedAmount })
-          : BH.Savings.createGoal({ name: name, targetAmount: targetAmount, savedAmount: savedAmount });
+          ? await BH.Savings.updateGoal(id, { name: name, targetAmount: targetAmount, savedAmount: savedAmount })
+          : await BH.Savings.createGoal({ name: name, targetAmount: targetAmount, savedAmount: savedAmount });
 
         if (!res.ok) {
           if (errEl) {
@@ -1208,13 +1246,13 @@
     // Contribution Modal form
     const contribForm = byId('contrib-form');
     if (contribForm) {
-      contribForm.addEventListener('submit', function (e) {
+      contribForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const id = byId('contrib-goal-id').value;
         const amount = byId('contrib-amount').value;
         const errEl = byId('contrib-form-error');
 
-        const res = BH.Savings.addContribution(id, amount);
+        const res = await BH.Savings.addContribution(id, amount);
         if (!res.ok) {
           if (errEl) {
             errEl.textContent = res.error || 'Please enter a valid positive contribution.';
@@ -1237,7 +1275,11 @@
         const cb = confirmCallback;
         closeModalElement(byId('confirm-modal'));
         confirmCallback = null;
-        if (cb) cb();
+        if (cb) {
+          Promise.resolve(cb()).catch(function (err) {
+            showToast(err && err.message ? err.message : 'The requested action failed.', 'error');
+          });
+        }
       });
     }
 
@@ -1280,10 +1322,115 @@
   }
 
   /* ========================================================================
-     Initialization
+     Local profile authentication and initialization
      ======================================================================== */
 
-  function init() {
+  function setAuthMode(mode) {
+    const registering = mode === 'register';
+    const loginForm = byId('auth-login-form');
+    const registerForm = byId('auth-register-form');
+    const title = byId('auth-title');
+    const subtitle = byId('auth-subtitle');
+    const message = byId('auth-message');
+    if (loginForm) loginForm.hidden = registering;
+    if (registerForm) registerForm.hidden = !registering;
+    if (title) title.textContent = registering ? 'Create your profile' : 'Welcome back';
+    if (subtitle) {
+      subtitle.textContent = registering
+        ? 'Create a local profile to keep your budget data separate.'
+        : 'Sign in to open your local budget profile.';
+    }
+    if (message) {
+      message.textContent = '';
+      message.hidden = true;
+    }
+  }
+
+  function showAuthMessage(message) {
+    const messageEl = byId('auth-message');
+    if (!messageEl) return;
+    messageEl.textContent = message || 'Unable to continue.';
+    messageEl.hidden = false;
+  }
+
+  function bindAuthenticationEvents() {
+    const modeButtons = document.querySelectorAll('[data-auth-mode]');
+    for (let i = 0; i < modeButtons.length; i += 1) {
+      modeButtons[i].addEventListener('click', function () {
+        setAuthMode(this.getAttribute('data-auth-mode'));
+      });
+    }
+
+    const loginForm = byId('auth-login-form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const submit = loginForm.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;
+        try {
+          const result = await BH.Storage.signIn(
+            byId('auth-login-username').value,
+            byId('auth-login-password').value
+          );
+          if (!result.ok) {
+            showAuthMessage(result.error);
+            return;
+          }
+          loginForm.reset();
+          startAuthenticatedApp(result.user);
+        } catch (err) {
+          showAuthMessage(err && err.message ? err.message : 'Unable to sign in.');
+        } finally {
+          if (submit) submit.disabled = false;
+        }
+      });
+    }
+
+    const registerForm = byId('auth-register-form');
+    if (registerForm) {
+      registerForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const password = byId('auth-register-password').value;
+        if (password !== byId('auth-confirm-password').value) {
+          showAuthMessage('The passwords do not match.');
+          return;
+        }
+        const submit = registerForm.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;
+        try {
+          const result = await BH.Storage.signUp(
+            byId('auth-register-username').value,
+            password
+          );
+          if (!result.ok) {
+            showAuthMessage(result.error);
+            return;
+          }
+          registerForm.reset();
+          startAuthenticatedApp(result.user);
+        } catch (err) {
+          showAuthMessage(err && err.message ? err.message : 'Unable to create account.');
+        } finally {
+          if (submit) submit.disabled = false;
+        }
+      });
+    }
+  }
+
+  function startAuthenticatedApp(user) {
+    state.currentUser = user;
+    const authScreen = byId('auth-screen');
+    if (authScreen) authScreen.hidden = true;
+    document.body.classList.remove('is-unauthenticated');
+    document.body.classList.add('is-landing');
+
+    const avatar = byId('user-avatar');
+    if (avatar) {
+      avatar.textContent = user.username.slice(0, 2).toUpperCase();
+      avatar.title = 'Signed in as ' + user.username;
+      avatar.setAttribute('aria-label', 'Signed in as ' + user.username);
+    }
+
     const headerDate = byId('header-date');
     if (headerDate) {
       headerDate.textContent = new Date().toLocaleDateString(undefined, {
@@ -1296,8 +1443,10 @@
 
     state.analyticsPeriod = getCurrentMonth();
     const status = syncStateFromStorage();
-
-    bindEvents();
+    if (!applicationInitialized) {
+      bindEvents();
+      applicationInitialized = true;
+    }
     renderAll();
 
     if (status.hadCorruption) {
@@ -1306,10 +1455,35 @@
         'warning'
       );
     }
-    if (!status.storageAvailable) {
+    if (status.legacyStorageUnavailable || status.legacyCleanupFailed) {
       showToast(
-        'LocalStorage is unavailable in this browser. Changes will not persist after refresh.',
+        'Older browser data could not be accessed or removed during SQLite migration.',
         'warning'
+      );
+    }
+  }
+
+  async function init() {
+    try {
+      await BH.Storage.ready;
+      bindAuthenticationEvents();
+      const session = await BH.Storage.restoreSession();
+      if (!session.ok) {
+        showAuthMessage(session.error);
+        return;
+      }
+      if (session.user) {
+        startAuthenticatedApp(session.user);
+      } else {
+        document.body.classList.add('is-unauthenticated');
+        setAuthMode('login');
+        const username = byId('auth-login-username');
+        if (username) username.focus();
+      }
+    } catch (err) {
+      showAuthMessage(
+        'Local database could not be initialized: ' +
+          (err && err.message ? err.message : 'Unknown storage error.')
       );
     }
   }

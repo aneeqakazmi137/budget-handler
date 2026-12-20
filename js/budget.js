@@ -109,7 +109,7 @@
     /**
      * Validates and saves the monthly budget limit via BudgetHandler.Storage.
      */
-    setMonthlyBudget(limit, monthKey, currency) {
+    async setMonthlyBudget(limit, monthKey, currency) {
       const numericLimit =
         typeof limit === 'number'
           ? limit
@@ -140,7 +140,7 @@
         updatedAt: new Date().toISOString()
       };
 
-      const saveResult = BudgetHandler.Storage.saveBudget(budget);
+      const saveResult = await BudgetHandler.Storage.saveBudget(budget);
       if (!saveResult.ok) {
         return {
           ok: false,
