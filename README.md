@@ -8,7 +8,7 @@ A personal finance website for tracking income, expenses, monthly budgets, spend
 
 ## Overview
 
-Budget Handler is a single-page application built with plain HTML, CSS, and JavaScript. It needs no build step or application backend. Open the site over HTTP(S), add a transaction, and the dashboard updates right away.
+Budget Handler is a single-page application built with plain HTML, CSS, and JavaScript. It needs no build step or application backend. After signing in, users land on the homepage and can open their dashboard from there.
 
 The experience starts on a landing page that explains the product. From there, one click opens the full app, which has six views:
 

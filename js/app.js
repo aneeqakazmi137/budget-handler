@@ -1421,7 +1421,8 @@
     state.currentUser = user;
     const authScreen = byId('auth-screen');
     if (authScreen) authScreen.hidden = true;
-    document.body.classList.remove('is-unauthenticated', 'is-landing');
+    document.body.classList.remove('is-unauthenticated');
+    document.body.classList.add('is-landing');
 
     const avatar = byId('user-avatar');
     if (avatar) {
