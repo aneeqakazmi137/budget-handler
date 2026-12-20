@@ -264,14 +264,14 @@ body.is-landing .landing {
   padding-right: 0.06em;
 }
 
-.lp-lead {
+.landing .lp-lead {
   font-size: 18px;
   color: var(--lp-muted);
   max-width: 44ch;
   margin-bottom: 32px;
 }
 
-.lp-facts {
+.landing .lp-facts {
   display: flex;
   flex-wrap: wrap;
   gap: 26px;
