@@ -288,59 +288,484 @@
     return true;
   }
 
-  function safeReadRaw(key) {
-    try {
-      return { ok: true, raw: window.localStorage.getItem(key) };
-    } catch (err) {
-      return { ok: false, raw: null, error: err };
-    }
-  }
+  const DATABASE_NAME = 'budgetHandler.sqlite';
+  const DATABASE_STORE = 'database';
+  let sqlite = null;
+  let database = null;
+  let migrationHadCorruption = false;
+  let legacyStorageUnavailable = false;
+  let legacyCleanupFailed = false;
+  let activeUserId = null;
+  let activeUser = null;
+  let writeQueue = Promise.resolve();
 
-  function safeWriteRaw(key, value) {
-    try {
-      window.localStorage.setItem(key, value);
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err && err.message ? err.message : 'Unable to write to LocalStorage.'
+  function openPersistence() {
+    return new Promise(function (resolve, reject) {
+      const request = window.indexedDB.open(DATABASE_NAME, 1);
+      request.onupgradeneeded = function () {
+        request.result.createObjectStore(DATABASE_STORE);
       };
-    }
-  }
-
-  function safeRemoveRaw(key) {
-    try {
-      window.localStorage.removeItem(key);
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err && err.message ? err.message : 'Unable to remove key from LocalStorage.'
+      request.onsuccess = function () {
+        resolve(request.result);
       };
+      request.onerror = function () {
+        reject(request.error || new Error('Unable to open browser database storage.'));
+      };
+      request.onblocked = function () {
+        reject(new Error('Browser database storage is blocked by another tab.'));
+      };
+    });
+  }
+
+  function readPersistedDatabase(idb) {
+    return new Promise(function (resolve, reject) {
+      const transaction = idb.transaction(DATABASE_STORE, 'readonly');
+      const request = transaction.objectStore(DATABASE_STORE).get('main');
+      request.onsuccess = function () {
+        resolve(request.result || null);
+      };
+      request.onerror = function () {
+        reject(request.error || new Error('Unable to read the SQLite database.'));
+      };
+    });
+  }
+
+  function persistDatabase(idb) {
+    return new Promise(function (resolve, reject) {
+      const bytes = database.export();
+      const copy = bytes.slice().buffer;
+      const transaction = idb.transaction(DATABASE_STORE, 'readwrite');
+      transaction.objectStore(DATABASE_STORE).put(copy, 'main');
+      transaction.oncomplete = function () {
+        resolve();
+      };
+      transaction.onerror = function () {
+        reject(transaction.error || new Error('Unable to save the SQLite database.'));
+      };
+      transaction.onabort = function () {
+        reject(transaction.error || new Error('Saving the SQLite database was aborted.'));
+      };
+    });
+  }
+
+  function tableExists(name) {
+    const statement = database.prepare(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
+    );
+    try {
+      statement.bind([name]);
+      return statement.step();
+    } finally {
+      statement.free();
     }
   }
 
-  function writeSchemaVersion() {
-    safeWriteRaw(
-      BudgetHandler.STORAGE_KEYS.schema,
-      String(BudgetHandler.SCHEMA_VERSION)
+  function tableHasColumn(table, column) {
+    const result = database.exec('PRAGMA table_info(' + table + ')');
+    return result.length > 0 && result[0].values.some(function (row) {
+      return row[1] === column;
+    });
+  }
+
+  function createOwnedTable(table, definition) {
+    if (tableExists(table) && !tableHasColumn(table, 'user_id')) {
+      const oldTable = table + '_unscoped';
+      database.run('ALTER TABLE ' + table + ' RENAME TO ' + oldTable);
+      database.run(
+        'CREATE TABLE ' + table + ' (user_id TEXT NOT NULL, ' + definition + ')'
+      );
+      database.run(
+        'INSERT INTO ' + table + ' (user_id, id, payload) SELECT ?, id, payload FROM ' + oldTable,
+        ['legacy']
+      );
+      database.run('DROP TABLE ' + oldTable);
+      return;
+    }
+    database.run(
+      'CREATE TABLE IF NOT EXISTS ' + table +
+        ' (user_id TEXT NOT NULL, ' + definition + ')'
     );
   }
 
-  function parseJsonKey(key) {
-    const read = safeReadRaw(key);
-    if (!read.ok) {
-      return { storageAvailable: false, exists: false, corrupted: false, data: null };
-    }
-    if (read.raw === null) {
-      return { storageAvailable: true, exists: false, corrupted: false, data: null };
-    }
+  function createSchema() {
+    database.run('BEGIN IMMEDIATE');
     try {
-      const parsed = JSON.parse(read.raw);
-      return { storageAvailable: true, exists: true, corrupted: false, data: parsed };
+      database.run(
+        'CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);' +
+        'CREATE TABLE IF NOT EXISTS legacy_backup (key TEXT PRIMARY KEY, raw TEXT NOT NULL);' +
+        'CREATE TABLE IF NOT EXISTS users (' +
+          'id TEXT PRIMARY KEY,' +
+          'username TEXT NOT NULL COLLATE NOCASE UNIQUE,' +
+          'password_salt TEXT NOT NULL,' +
+          'password_hash TEXT NOT NULL,' +
+          'password_iterations INTEGER NOT NULL,' +
+          'created_at TEXT NOT NULL' +
+        ');'
+      );
+      createOwnedTable(
+        'transactions',
+        'id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (user_id, id)'
+      );
+      createOwnedTable(
+        'budgets',
+        'id INTEGER NOT NULL CHECK (id = 1), payload TEXT NOT NULL, PRIMARY KEY (user_id, id)'
+      );
+      createOwnedTable(
+        'savings_goals',
+        'id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (user_id, id)'
+      );
+      createOwnedTable(
+        'preferences',
+        'id INTEGER NOT NULL CHECK (id = 1), payload TEXT NOT NULL, PRIMARY KEY (user_id, id)'
+      );
+      database.run('COMMIT');
     } catch (err) {
-      return { storageAvailable: true, exists: true, corrupted: true, data: null };
+      database.run('ROLLBACK');
+      throw err;
     }
+  }
+
+  function getMetadata(key) {
+    const statement = database.prepare('SELECT value FROM metadata WHERE key = ?');
+    try {
+      statement.bind([key]);
+      return statement.step() ? statement.getAsObject().value : null;
+    } finally {
+      statement.free();
+    }
+  }
+
+  function setMetadata(key, value) {
+    database.run(
+      'INSERT OR REPLACE INTO metadata (key, value) VALUES (?, ?)',
+      [key, String(value)]
+    );
+  }
+
+  function readLegacyValues() {
+    const keys = BudgetHandler.STORAGE_KEYS;
+    const values = {};
+    let available = true;
+    Object.keys(keys).forEach(function (name) {
+      try {
+        values[name] = window.localStorage.getItem(keys[name]);
+      } catch (err) {
+        available = false;
+      }
+    });
+    return { available: available, values: values };
+  }
+
+  function removeLegacyValues() {
+    let removed = true;
+    Object.keys(BudgetHandler.STORAGE_KEYS).forEach(function (name) {
+      try {
+        window.localStorage.removeItem(BudgetHandler.STORAGE_KEYS[name]);
+      } catch (err) {
+        removed = false;
+      }
+    });
+    return removed;
+  }
+
+  function parseLegacyValue(raw) {
+    if (raw === null) return { exists: false, valid: true, value: null };
+    try {
+      return { exists: true, valid: true, value: JSON.parse(raw) };
+    } catch (err) {
+      return { exists: true, valid: false, value: null };
+    }
+  }
+
+  function insertRecords(table, records, userId) {
+    const ownerId = userId || activeUserId;
+    if (!ownerId) throw new Error('Sign in before saving account data.');
+    database.run('DELETE FROM ' + table + ' WHERE user_id = ?', [ownerId]);
+    const statement = database.prepare(
+      'INSERT INTO ' + table + ' (user_id, id, payload) VALUES (?, ?, ?)'
+    );
+    try {
+      records.forEach(function (record) {
+        statement.run([ownerId, String(record.id), JSON.stringify(record)]);
+      });
+    } finally {
+      statement.free();
+    }
+  }
+
+  function insertSingleton(table, record, userId) {
+    const ownerId = userId || activeUserId;
+    if (!ownerId) throw new Error('Sign in before saving account data.');
+    database.run('DELETE FROM ' + table + ' WHERE user_id = ?', [ownerId]);
+    if (record !== null) {
+      database.run(
+        'INSERT INTO ' + table + ' (user_id, id, payload) VALUES (?, 1, ?)',
+        [ownerId, JSON.stringify(record)]
+      );
+    }
+  }
+
+  function readTable(table, userId) {
+    const ownerId = userId || activeUserId;
+    if (!ownerId) throw new Error('Sign in to load account data.');
+    const statement = database.prepare(
+      'SELECT payload FROM ' + table + ' WHERE user_id = ?'
+    );
+    const records = [];
+    try {
+      statement.bind([ownerId]);
+      while (statement.step()) {
+        try {
+          records.push(JSON.parse(statement.getAsObject().payload));
+        } catch (err) {
+          records.push(null);
+        }
+      }
+    } finally {
+      statement.free();
+    }
+    return records;
+  }
+
+  function migrateLegacyData() {
+    const legacy = readLegacyValues();
+    if (!legacy.available) {
+      legacyStorageUnavailable = true;
+      return { available: false, hadCorruption: false };
+    }
+
+    const keys = BudgetHandler.STORAGE_KEYS;
+    let hadCorruption = false;
+    const transactionsValue = parseLegacyValue(legacy.values.transactions);
+    const budgetValue = parseLegacyValue(legacy.values.budget);
+    const savingsValue = parseLegacyValue(legacy.values.savings);
+    const preferencesValue = parseLegacyValue(legacy.values.preferences);
+    const schemaValue = parseLegacyValue(legacy.values.schema);
+
+    function validList(parsed, validator) {
+      if (!parsed.exists) return [];
+      if (!parsed.valid || !Array.isArray(parsed.value)) {
+        hadCorruption = true;
+        return [];
+      }
+      const valid = parsed.value.filter(validator);
+      if (valid.length !== parsed.value.length) hadCorruption = true;
+      return valid;
+    }
+
+    const transactions = validList(transactionsValue, validateTransaction);
+    const savings = validList(savingsValue, validateGoal);
+    let budget = null;
+    if (budgetValue.exists) {
+      if (budgetValue.valid && (budgetValue.value === null || validateBudget(budgetValue.value))) {
+        budget = budgetValue.value;
+      } else {
+        hadCorruption = true;
+      }
+    }
+    let preferences = Object.assign({}, DEFAULT_PREFERENCES);
+    if (preferencesValue.exists) {
+      if (preferencesValue.valid && validatePreferences(preferencesValue.value)) {
+        preferences = {
+          currency: preferencesValue.value.currency,
+          compactNumbers: Boolean(preferencesValue.value.compactNumbers)
+        };
+      } else {
+        hadCorruption = true;
+      }
+    }
+    if (transactionsValue.exists && !transactionsValue.valid) hadCorruption = true;
+    if (savingsValue.exists && !savingsValue.valid) hadCorruption = true;
+    if (
+      schemaValue.exists &&
+      (!schemaValue.valid ||
+        !Number.isInteger(Number(schemaValue.value)) ||
+        Number(schemaValue.value) < 1)
+    ) {
+      hadCorruption = true;
+    }
+
+    function isCorruptLegacyValue(name, raw) {
+      if (raw === null) return false;
+      const parsed = parseLegacyValue(raw);
+      if (!parsed.valid) return true;
+      if (name === 'transactions' || name === 'savings') {
+        const validator = name === 'transactions' ? validateTransaction : validateGoal;
+        return !Array.isArray(parsed.value) ||
+          parsed.value.filter(validator).length !== parsed.value.length;
+      }
+      if (name === 'budget') {
+        return parsed.value !== null && !validateBudget(parsed.value);
+      }
+      if (name === 'preferences') return !validatePreferences(parsed.value);
+      return !Number.isInteger(Number(parsed.value)) || Number(parsed.value) < 1;
+    }
+
+    database.run('BEGIN IMMEDIATE');
+    try {
+      if (readTable('transactions', 'legacy').length === 0) {
+        insertRecords('transactions', transactions, 'legacy');
+      }
+      if (readTable('savings_goals', 'legacy').length === 0) {
+        insertRecords('savings_goals', savings, 'legacy');
+      }
+      if (readTable('budgets', 'legacy').length === 0) {
+        insertSingleton('budgets', budget, 'legacy');
+      }
+      if (readTable('preferences', 'legacy').length === 0) {
+        insertSingleton('preferences', preferences, 'legacy');
+      }
+
+      Object.keys(keys).forEach(function (name) {
+        const raw = legacy.values[name];
+        if (isCorruptLegacyValue(name, raw)) {
+          database.run(
+            'INSERT OR REPLACE INTO legacy_backup (key, raw) VALUES (?, ?)',
+            [keys[name], raw]
+          );
+        }
+      });
+      setMetadata('schema_version', BudgetHandler.SCHEMA_VERSION);
+      setMetadata('legacy_migration_complete', '1');
+      database.run('COMMIT');
+      migrationHadCorruption = hadCorruption;
+      return { available: true, hadCorruption: hadCorruption };
+    } catch (err) {
+      database.run('ROLLBACK');
+      throw err;
+    }
+  }
+
+  async function initializeStorage() {
+    if (!window.indexedDB || typeof window.initSqlJs !== 'function') {
+      throw new Error('SQLite or IndexedDB is unavailable in this browser.');
+    }
+
+    const idb = await openPersistence();
+    try {
+      const saved = await readPersistedDatabase(idb);
+      sqlite = await window.initSqlJs({
+        locateFile: function (file) {
+          return 'https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/' + file;
+        }
+      });
+      database = saved ? new sqlite.Database(new Uint8Array(saved)) : new sqlite.Database();
+      createSchema();
+
+      let migrated = false;
+      if (getMetadata('legacy_migration_complete') !== '1') {
+        const result = migrateLegacyData();
+        migrationHadCorruption = result.hadCorruption;
+        migrated = result.available;
+      }
+      setMetadata('schema_version', BudgetHandler.SCHEMA_VERSION);
+      await persistDatabase(idb);
+      if (migrated) legacyCleanupFailed = !removeLegacyValues();
+    } finally {
+      idb.close();
+    }
+  }
+
+  function persistMutation(mutate) {
+    const task = writeQueue.then(async function () {
+      if (!database || !sqlite) {
+        return { ok: false, error: 'SQLite storage is not ready.' };
+      }
+      const backup = database.export();
+      try {
+        database.run('BEGIN IMMEDIATE');
+        mutate();
+        setMetadata('schema_version', BudgetHandler.SCHEMA_VERSION);
+        database.run('COMMIT');
+        const idb = await openPersistence();
+        try {
+          await persistDatabase(idb);
+        } finally {
+          idb.close();
+        }
+        return { ok: true };
+      } catch (err) {
+        try {
+          database.close();
+        } catch (closeError) {
+          // Replacing the in-memory database below is still required.
+        }
+        database = new sqlite.Database(backup);
+        return {
+          ok: false,
+          error: err && err.message ? err.message : 'Unable to save SQLite data.'
+        };
+      }
+    });
+    writeQueue = task.then(function () {}, function () {});
+    return task;
+  }
+
+  const PASSWORD_ITERATIONS = 310000;
+
+  function toHex(bytes) {
+    return Array.prototype.map.call(bytes, function (byte) {
+      return byte.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  function fromHex(value) {
+    const bytes = new Uint8Array(value.length / 2);
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = parseInt(value.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
+  }
+
+  async function derivePasswordHash(password, salt, iterations) {
+    if (!window.crypto || !window.crypto.subtle || typeof window.TextEncoder !== 'function') {
+      throw new Error('Secure password hashing requires HTTPS or localhost in a modern browser.');
+    }
+    const key = await window.crypto.subtle.importKey(
+      'raw',
+      new window.TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const digest = await window.crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: salt,
+        iterations: iterations,
+        hash: 'SHA-256'
+      },
+      key,
+      256
+    );
+    return new Uint8Array(digest);
+  }
+
+  function findUser(column, value) {
+    const statement = database.prepare(
+      'SELECT id, username, password_salt, password_hash, password_iterations ' +
+      'FROM users WHERE ' + column + ' = ?'
+    );
+    try {
+      statement.bind([value]);
+      return statement.step() ? statement.getAsObject() : null;
+    } finally {
+      statement.free();
+    }
+  }
+
+  function activateUser(user) {
+    try {
+      window.sessionStorage.setItem('budgetHandler.sessionUserId', user.id);
+    } catch (err) {
+      return {
+        ok: false,
+        error: 'Browser session storage is unavailable. Enable it and try again.'
+      };
+    }
+    activeUserId = user.id;
+    activeUser = { id: user.id, username: user.username };
+    return { ok: true, user: activeUser };
   }
 
   const Storage = {
@@ -348,97 +773,190 @@
     validateBudget: validateBudget,
     validateGoal: validateGoal,
     validatePreferences: validatePreferences,
+    ready: null,
+
+    getCurrentUser() {
+      return activeUser ? Object.assign({}, activeUser) : null;
+    },
+
+    async restoreSession() {
+      if (!database) return { ok: false, error: 'SQLite storage is not ready.' };
+      let userId;
+      try {
+        userId = window.sessionStorage.getItem('budgetHandler.sessionUserId');
+      } catch (err) {
+        return { ok: false, error: 'Browser session storage is unavailable.' };
+      }
+      if (!userId) return { ok: true, user: null };
+      const user = findUser('id', userId);
+      if (!user) {
+        try {
+          window.sessionStorage.removeItem('budgetHandler.sessionUserId');
+        } catch (err) {
+          return { ok: false, error: 'Unable to clear an invalid browser session.' };
+        }
+        return { ok: true, user: null };
+      }
+      activeUserId = user.id;
+      activeUser = { id: user.id, username: user.username };
+      return { ok: true, user: activeUser };
+    },
+
+    async signUp(username, password) {
+      const normalizedUsername =
+        typeof username === 'string' ? username.trim().toLowerCase() : '';
+      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(normalizedUsername)) {
+        return {
+          ok: false,
+          error: 'Username must be 3–32 characters using letters, numbers, dots, underscores, or hyphens.'
+        };
+      }
+      if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+        return { ok: false, error: 'Password must be between 8 and 128 characters.' };
+      }
+
+      const salt = new Uint8Array(16);
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
+        return { ok: false, error: 'Secure password generation is unavailable in this browser.' };
+      }
+      window.crypto.getRandomValues(salt);
+      let passwordHash;
+      try {
+        passwordHash = await derivePasswordHash(password, salt, PASSWORD_ITERATIONS);
+      } catch (err) {
+        return {
+          ok: false,
+          error: err && err.message ? err.message : 'Unable to protect the password.'
+        };
+      }
+
+      const user = {
+        id: Utils.generateId('user'),
+        username: normalizedUsername
+      };
+      const result = await persistMutation(function () {
+        const users = database.exec('SELECT COUNT(*) FROM users');
+        const isFirstUser = !users.length || Number(users[0].values[0][0]) === 0;
+        database.run(
+          'INSERT INTO users ' +
+            '(id, username, password_salt, password_hash, password_iterations, created_at) ' +
+            'VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            user.id,
+            user.username,
+            toHex(salt),
+            toHex(passwordHash),
+            PASSWORD_ITERATIONS,
+            new Date().toISOString()
+          ]
+        );
+        if (isFirstUser) {
+          ['transactions', 'budgets', 'savings_goals', 'preferences'].forEach(function (table) {
+            database.run(
+              'UPDATE ' + table + ' SET user_id = ? WHERE user_id = ?',
+              [user.id, 'legacy']
+            );
+          });
+        }
+      });
+      if (!result.ok) {
+        return {
+          ok: false,
+          error: /UNIQUE constraint failed/i.test(result.error)
+            ? 'That username is already registered on this device.'
+            : result.error
+        };
+      }
+      const session = activateUser(user);
+      if (!session.ok) {
+        return {
+          ok: false,
+          error: 'Account created, but sign-in could not be started. ' + session.error
+        };
+      }
+      return session;
+    },
+
+    async signIn(username, password) {
+      const normalizedUsername =
+        typeof username === 'string' ? username.trim().toLowerCase() : '';
+      if (!normalizedUsername || typeof password !== 'string') {
+        return { ok: false, error: 'Enter your username and password.' };
+      }
+      const user = findUser('username', normalizedUsername);
+      if (!user) return { ok: false, error: 'Username or password is incorrect.' };
+
+      let candidate;
+      try {
+        candidate = await derivePasswordHash(
+          password,
+          fromHex(user.password_salt),
+          Number(user.password_iterations)
+        );
+      } catch (err) {
+        return {
+          ok: false,
+          error: err && err.message ? err.message : 'Unable to verify the password.'
+        };
+      }
+      const expected = fromHex(user.password_hash);
+      let difference = candidate.length ^ expected.length;
+      for (let i = 0; i < Math.min(candidate.length, expected.length); i += 1) {
+        difference |= candidate[i] ^ expected[i];
+      }
+      if (difference !== 0) {
+        return { ok: false, error: 'Username or password is incorrect.' };
+      }
+      return activateUser(user);
+    },
+
+    signOut() {
+      try {
+        window.sessionStorage.removeItem('budgetHandler.sessionUserId');
+      } catch (err) {
+        return { ok: false, error: 'Unable to clear the browser login session.' };
+      }
+      activeUserId = null;
+      activeUser = null;
+      return { ok: true };
+    },
 
     /**
-     * Defensively loads and validates all stored data from LocalStorage.
-     * Tracks hadCorruption if any key contains malformed JSON or wrong root type,
-     * and never overwrites recoverable malformed data.
+     * Loads and validates records from the local SQLite database.
      */
     loadAll() {
-      const keys = BudgetHandler.STORAGE_KEYS;
-      let hadCorruption = false;
-      let storageAvailable = true;
-
-      // Transactions
-      const txRes = parseJsonKey(keys.transactions);
-      if (!txRes.storageAvailable) {
-        storageAvailable = false;
-      }
+      if (!database) throw new Error('SQLite storage is not ready.');
+      if (!activeUserId) throw new Error('Sign in before loading account data.');
+      let hadCorruption = migrationHadCorruption;
+      const txRecords = readTable('transactions');
       let transactions = [];
-      if (txRes.corrupted) {
-        hadCorruption = true;
-      } else if (txRes.exists) {
-        if (Array.isArray(txRes.data)) {
-          transactions = txRes.data.filter(validateTransaction);
-          if (transactions.length !== txRes.data.length) {
-            hadCorruption = true;
-          }
-        } else {
-          hadCorruption = true;
-        }
-      }
+      transactions = txRecords.filter(validateTransaction);
+      if (transactions.length !== txRecords.length) hadCorruption = true;
 
-      // Budget
-      const budgetRes = parseJsonKey(keys.budget);
-      if (!budgetRes.storageAvailable) {
-        storageAvailable = false;
-      }
+      const budgetRecords = readTable('budgets');
       let budget = null;
-      if (budgetRes.corrupted) {
-        hadCorruption = true;
-      } else if (budgetRes.exists && budgetRes.data !== null) {
-        if (validateBudget(budgetRes.data)) {
-          budget = budgetRes.data;
+      if (budgetRecords.length > 0) {
+        if (validateBudget(budgetRecords[0])) {
+          budget = budgetRecords[0];
         } else {
           hadCorruption = true;
         }
       }
 
-      // Savings goals
-      const savingsRes = parseJsonKey(keys.savings);
-      if (!savingsRes.storageAvailable) {
-        storageAvailable = false;
-      }
-      let savings = [];
-      if (savingsRes.corrupted) {
-        hadCorruption = true;
-      } else if (savingsRes.exists) {
-        if (Array.isArray(savingsRes.data)) {
-          savings = savingsRes.data.filter(validateGoal);
-          if (savings.length !== savingsRes.data.length) {
-            hadCorruption = true;
-          }
-        } else {
-          hadCorruption = true;
-        }
-      }
+      const savingsRecords = readTable('savings_goals');
+      const savings = savingsRecords.filter(validateGoal);
+      if (savings.length !== savingsRecords.length) hadCorruption = true;
 
-      // Preferences
-      const prefsRes = parseJsonKey(keys.preferences);
-      if (!prefsRes.storageAvailable) {
-        storageAvailable = false;
-      }
+      const preferenceRecords = readTable('preferences');
       let preferences = Object.assign({}, DEFAULT_PREFERENCES);
-      if (prefsRes.corrupted) {
-        hadCorruption = true;
-      } else if (prefsRes.exists && prefsRes.data !== null) {
-        if (validatePreferences(prefsRes.data)) {
+      if (preferenceRecords.length > 0) {
+        if (validatePreferences(preferenceRecords[0])) {
           preferences = {
-            currency: prefsRes.data.currency,
-            compactNumbers: Boolean(prefsRes.data.compactNumbers)
+            currency: preferenceRecords[0].currency,
+            compactNumbers: Boolean(preferenceRecords[0].compactNumbers)
           };
         } else {
           hadCorruption = true;
-        }
-      }
-
-      // Schema version
-      let schemaVersion = BudgetHandler.SCHEMA_VERSION;
-      const schemaRead = safeReadRaw(keys.schema);
-      if (schemaRead.ok && schemaRead.raw !== null) {
-        const parsedVersion = Number(schemaRead.raw);
-        if (Number.isInteger(parsedVersion) && parsedVersion > 0) {
-          schemaVersion = parsedVersion;
         }
       }
 
@@ -447,66 +965,48 @@
         budget: budget,
         savings: savings,
         preferences: preferences,
-        schemaVersion: schemaVersion,
+        schemaVersion: Number(getMetadata('schema_version')) || BudgetHandler.SCHEMA_VERSION,
         hadCorruption: hadCorruption,
-        storageAvailable: storageAvailable
+        storageAvailable: true,
+        legacyStorageUnavailable: legacyStorageUnavailable,
+        legacyCleanupFailed: legacyCleanupFailed
       };
     },
 
-    saveTransactions(list) {
+    async saveTransactions(list) {
       if (!Array.isArray(list)) {
         return { ok: false, error: 'Transactions must be an array.' };
       }
-      const validList = list.filter(validateTransaction);
-      if (validList.length !== list.length) {
+      if (list.filter(validateTransaction).length !== list.length) {
         return { ok: false, error: 'One or more transactions failed validation.' };
       }
-      const res = safeWriteRaw(
-        BudgetHandler.STORAGE_KEYS.transactions,
-        JSON.stringify(validList)
-      );
-      if (res.ok) {
-        writeSchemaVersion();
-      }
-      return res;
+      return persistMutation(function () {
+        insertRecords('transactions', list);
+      });
     },
 
-    saveBudget(budget) {
-      if (budget === null) {
-        return safeRemoveRaw(BudgetHandler.STORAGE_KEYS.budget);
-      }
-      if (!validateBudget(budget)) {
+    async saveBudget(budget) {
+      if (budget !== null && !validateBudget(budget)) {
         return { ok: false, error: 'Invalid budget object.' };
       }
-      const res = safeWriteRaw(
-        BudgetHandler.STORAGE_KEYS.budget,
-        JSON.stringify(budget)
-      );
-      if (res.ok) {
-        writeSchemaVersion();
-      }
-      return res;
+      return persistMutation(function () {
+        insertSingleton('budgets', budget);
+      });
     },
 
-    saveSavings(goals) {
+    async saveSavings(goals) {
       if (!Array.isArray(goals)) {
         return { ok: false, error: 'Savings goals must be an array.' };
       }
-      const validGoals = goals.filter(validateGoal);
-      if (validGoals.length !== goals.length) {
+      if (goals.filter(validateGoal).length !== goals.length) {
         return { ok: false, error: 'One or more savings goals failed validation.' };
       }
-      const res = safeWriteRaw(
-        BudgetHandler.STORAGE_KEYS.savings,
-        JSON.stringify(validGoals)
-      );
-      if (res.ok) {
-        writeSchemaVersion();
-      }
-      return res;
+      return persistMutation(function () {
+        insertRecords('savings_goals', goals);
+      });
     },
 
-    savePreferences(prefs) {
+    async savePreferences(prefs) {
       if (!validatePreferences(prefs)) {
         return { ok: false, error: 'Invalid preferences object.' };
       }
@@ -514,21 +1014,16 @@
         currency: prefs.currency,
         compactNumbers: Boolean(prefs.compactNumbers)
       };
-      const res = safeWriteRaw(
-        BudgetHandler.STORAGE_KEYS.preferences,
-        JSON.stringify(normalized)
-      );
-      if (res.ok) {
-        writeSchemaVersion();
-      }
-      return res;
+      return persistMutation(function () {
+        insertSingleton('preferences', normalized);
+      });
     },
 
     /**
      * Populates clearly labelled demo records (isDemo: true) while preserving
      * any existing non-demo user records. Returns the resulting state.
      */
-    loadDemoData() {
+    async loadDemoData() {
       const current = Storage.loadAll();
       const now = new Date();
       const monthKey = Utils.getCurrentMonthKey();
@@ -712,17 +1207,18 @@
               updatedAt: stamp
             };
 
-      Storage.saveTransactions(mergedTransactions);
-      Storage.saveSavings(mergedGoals);
-      Storage.saveBudget(nextBudget);
-
-      return Storage.loadAll();
+      const result = await persistMutation(function () {
+        insertRecords('transactions', mergedTransactions);
+        insertRecords('savings_goals', mergedGoals);
+        insertSingleton('budgets', nextBudget);
+      });
+      return result.ok ? Storage.loadAll() : result;
     },
 
     /**
      * Removes only isDemo records and updates storage.
      */
-    clearDemoData() {
+    async clearDemoData() {
       const current = Storage.loadAll();
       const remainingTx = current.transactions.filter(function (tx) {
         return !tx.isDemo;
@@ -731,34 +1227,42 @@
         return !g.isDemo;
       });
 
-      Storage.saveTransactions(remainingTx);
-      Storage.saveSavings(remainingGoals);
-      if (current.budget && current.budget.isDemo) {
-        Storage.saveBudget(null);
-      }
-
-      return Storage.loadAll();
+      const result = await persistMutation(function () {
+        insertRecords('transactions', remainingTx);
+        insertRecords('savings_goals', remainingGoals);
+        if (current.budget && current.budget.isDemo) {
+          insertSingleton('budgets', null);
+        }
+      });
+      return result.ok ? Storage.loadAll() : result;
     },
 
     /**
-     * Clears all budgetHandler.* keys from LocalStorage.
+     * Clears every user-data table in the local SQLite database.
      */
-    clearAllData() {
-      const keys = BudgetHandler.STORAGE_KEYS;
-      const results = [
-        safeRemoveRaw(keys.transactions),
-        safeRemoveRaw(keys.budget),
-        safeRemoveRaw(keys.savings),
-        safeRemoveRaw(keys.preferences),
-        safeRemoveRaw(keys.schema)
-      ];
-      const failed = results.find(function (r) {
-        return !r.ok;
+    async clearAllData() {
+      const result = await persistMutation(function () {
+        database.run(
+          'DELETE FROM transactions WHERE user_id = ?;' +
+          'DELETE FROM budgets WHERE user_id = ?;' +
+          'DELETE FROM savings_goals WHERE user_id = ?;' +
+          'DELETE FROM preferences WHERE user_id = ?;',
+          [activeUserId, activeUserId, activeUserId, activeUserId]
+        );
       });
-      return failed ? failed : { ok: true };
+      if (result.ok) {
+        if (activeUserId) {
+          legacyCleanupFailed = !removeLegacyValues();
+        }
+        if (legacyCleanupFailed) {
+          result.warning = 'SQLite data was cleared, but old browser storage could not be removed.';
+        }
+      }
+      return result;
     }
   };
 
+  Storage.ready = initializeStorage();
   BudgetHandler.Utils = Utils;
   BudgetHandler.Storage = Storage;
 })(window.BudgetHandler = window.BudgetHandler || {});

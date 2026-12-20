@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Budget Handler — A personal finance dashboard for tracking income, expenses, monthly budgets, analytics, and savings goals locally in your browser.">
+  <meta name="description" content="Budget Handler — A local-profile personal finance dashboard for tracking income, expenses, monthly budgets, analytics, and savings goals.">
   <title>Budget Handler — Personal Finance Dashboard</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,8 +14,10 @@
   <link rel="stylesheet" href="css/responsive.css?v=2">
   <link rel="stylesheet" href="css/landing.css?v=2">
   <link rel="stylesheet" href="css/mascot.css?v=3">
+  <link rel="stylesheet" href="css/auth.css">
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.js" defer></script>
   <script src="js/storage.js" defer></script>
   <script src="js/transactions.js" defer></script>
   <script src="js/budget.js" defer></script>
@@ -25,7 +27,7 @@
   <script src="js/landing.js?v=2" defer></script>
   <script src="js/mascot.js?v=2" defer></script>
 </head>
-<body class="is-landing">
+<body class="is-landing is-unauthenticated">
   <script>
     try {
       if (sessionStorage.getItem('budgetHandler.landingEntered') === '1') {
@@ -33,6 +35,47 @@
       }
     } catch (e) {}
   </script>
+
+  <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
+    <div class="auth-card glass-panel">
+      <a class="auth-brand" href="#auth-screen">Budget Handler</a>
+      <h1 id="auth-title">Welcome back</h1>
+      <p id="auth-subtitle" class="auth-subtitle">Sign in to open your local budget profile.</p>
+
+      <form id="auth-login-form" class="auth-form">
+        <div class="form-group">
+          <label for="auth-login-username">Username</label>
+          <input id="auth-login-username" name="username" type="text" autocomplete="username" maxlength="32" required>
+        </div>
+        <div class="form-group">
+          <label for="auth-login-password">Password</label>
+          <input id="auth-login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit">Sign In</button>
+        <p class="auth-switch">New here? <button type="button" class="auth-link" data-auth-mode="register">Create an account</button></p>
+      </form>
+
+      <form id="auth-register-form" class="auth-form" hidden>
+        <div class="form-group">
+          <label for="auth-register-username">Username</label>
+          <input id="auth-register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="32" required>
+        </div>
+        <div class="form-group">
+          <label for="auth-register-password">Password</label>
+          <input id="auth-register-password" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </div>
+        <div class="form-group">
+          <label for="auth-confirm-password">Confirm password</label>
+          <input id="auth-confirm-password" name="confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit">Create Account</button>
+        <p class="auth-switch">Already have an account? <button type="button" class="auth-link" data-auth-mode="login">Sign in</button></p>
+      </form>
+
+      <p id="auth-message" class="auth-message" role="alert" hidden></p>
+      <p class="auth-notice">Profiles and budget data stay in this browser. This local login is a convenience lock, not secure protection against someone who can access browser storage.</p>
+    </div>
+  </section>
 
   <!-- Landing Page (shown before the dashboard) -->
   <div id="landing" class="landing">
@@ -61,7 +104,7 @@
         <div class="lp-hero-copy">
           <span class="lp-pill"><i aria-hidden="true"></i>Your data stays in this browser</span>
           <h1 id="lp-hero-title">Know where <span class="lp-hero-accent">every rupee</span> goes.</h1>
-          <p class="lp-lead">Log income and expenses, set a monthly limit, and watch your savings goals fill up. One calm dashboard, no sign up.</p>
+          <p class="lp-lead">Log income and expenses, set a monthly limit, and watch your savings goals fill up. Separate local profiles, no server.</p>
           <div class="lp-row">
             <button type="button" class="lp-btn lp-btn--primary" data-enter-app="dashboard" data-open-tx="true">+ Add Transaction</button>
             <a class="lp-btn" href="#lp-features">See what&rsquo;s inside</a>
@@ -126,7 +169,7 @@
         <div class="lp-wrap">
           <div class="lp-head">
             <h2>Set up in three steps.</h2>
-            <p>No account. Open the page and begin.</p>
+            <p>Create a local profile, then begin.</p>
           </div>
           <div class="lp-steps">
             <div class="lp-step"><em>1</em><h3>Add a transaction</h3><p>Pick income or expense, a category and an amount.</p></div>
@@ -144,7 +187,7 @@
           </div>
           <ul>
             <li><b>Local-only storage</b>Everything is saved in your own browser.</li>
-            <li><b>No sign up</b>No email, no password, no tracking.</li>
+            <li><b>Local profiles</b>Separate dashboards on this browser.</li>
             <li><b>Rupee first</b>Amounts shown in Rs from day one.</li>
           </ul>
         </div>
@@ -285,7 +328,8 @@
 
         <div class="header-actions">
           <button type="button" id="header-add-btn" class="btn btn-primary">+ Add Transaction</button>
-          <div class="user-avatar" title="Local Profile" aria-label="Local Profile">BH</div>
+          <div id="user-avatar" class="user-avatar" title="Local Profile" aria-label="Local Profile">BH</div>
+          <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
         </div>
       </header>
 
@@ -605,8 +649,8 @@
             </article>
 
             <article class="glass-panel settings-card">
-              <h2 class="panel-title">About Local Storage</h2>
-              <p class="settings-desc">Budget Handler stores all records strictly in your browser&apos;s LocalStorage on this device. No account, server, or cloud sync is used. Clearing browser site data or switching browsers will not carry your records over.</p>
+              <h2 class="panel-title">About Local Database</h2>
+              <p class="settings-desc">Budget Handler stores profiles and records in a local SQLite database in this browser. Profiles do not sync across browsers or devices. This local login is not protection from someone who can access browser storage.</p>
             </article>
           </div>
         </section>

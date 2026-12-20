@@ -70,7 +70,7 @@
     /**
      * Creates and saves a new savings goal.
      */
-    createGoal(input) {
+    async createGoal(input) {
       const payload = input && typeof input === 'object' ? input : {};
       const name = typeof payload.name === 'string' ? payload.name.trim() : '';
       if (!name) {
@@ -109,7 +109,7 @@
 
       const state = BudgetHandler.Storage.loadAll();
       const nextGoals = state.savings.concat([goal]);
-      const saveResult = BudgetHandler.Storage.saveSavings(nextGoals);
+      const saveResult = await BudgetHandler.Storage.saveSavings(nextGoals);
       if (!saveResult.ok) {
         return {
           ok: false,
@@ -126,9 +126,9 @@
     },
 
     /**
-     * Updates an existing savings goal by id and saves to LocalStorage.
+     * Updates an existing savings goal by id and saves to SQLite.
      */
-    updateGoal(id, updates) {
+    async updateGoal(id, updates) {
       if (typeof id !== 'string' || !id.trim()) {
         return { ok: false, error: 'Invalid goal ID.' };
       }
@@ -185,7 +185,7 @@
       const nextGoals = state.savings.slice();
       nextGoals[idx] = updatedGoal;
 
-      const saveResult = BudgetHandler.Storage.saveSavings(nextGoals);
+      const saveResult = await BudgetHandler.Storage.saveSavings(nextGoals);
       if (!saveResult.ok) {
         return {
           ok: false,
@@ -204,7 +204,7 @@
     /**
      * Adds a positive contribution to an existing savings goal.
      */
-    addContribution(id, amount) {
+    async addContribution(id, amount) {
       if (typeof id !== 'string' || !id.trim()) {
         return { ok: false, error: 'Invalid goal ID.' };
       }
@@ -233,7 +233,7 @@
       const nextGoals = state.savings.slice();
       nextGoals[idx] = updatedGoal;
 
-      const saveResult = BudgetHandler.Storage.saveSavings(nextGoals);
+      const saveResult = await BudgetHandler.Storage.saveSavings(nextGoals);
       if (!saveResult.ok) {
         return {
           ok: false,
@@ -250,9 +250,9 @@
     },
 
     /**
-     * Deletes a savings goal by id and saves to LocalStorage.
+     * Deletes a savings goal by id and saves to SQLite.
      */
-    deleteGoal(id) {
+    async deleteGoal(id) {
       if (typeof id !== 'string' || !id.trim()) {
         return { ok: false, error: 'Invalid goal ID.' };
       }
@@ -265,7 +265,7 @@
         return { ok: false, error: 'Savings goal not found.' };
       }
 
-      const saveResult = BudgetHandler.Storage.saveSavings(nextGoals);
+      const saveResult = await BudgetHandler.Storage.saveSavings(nextGoals);
       if (!saveResult.ok) {
         return {
           ok: false,
