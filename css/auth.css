@@ -2,8 +2,9 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: grid;
-  place-items: center;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px;
   background:
     radial-gradient(ellipse at 18% 12%, rgba(197, 164, 232, 0.18), transparent 42%),
@@ -23,6 +24,8 @@ body.is-unauthenticated .app-shell {
 
 .auth-card {
   width: min(100%, 440px);
+  flex: 0 0 auto;
+  margin: auto;
   padding: clamp(24px, 5vw, 40px);
 }
 

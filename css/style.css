@@ -1539,6 +1539,7 @@ textarea {
 }
 
 input[type="text"],
+input[type="email"],
 input[type="number"],
 input[type="date"],
 input[type="search"],
@@ -1560,6 +1561,7 @@ textarea {
 }
 
 input[type="text"]:hover,
+input[type="email"]:hover,
 input[type="number"]:hover,
 input[type="date"]:hover,
 input[type="search"]:hover,
