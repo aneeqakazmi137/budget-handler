@@ -921,6 +921,58 @@
       return activateUser(user);
     },
 
+    /**
+     * Signs in after email ownership was proven by a magic link.
+     * If no local profile uses the email yet, one is created with an
+     * unusable random password, so it can only be opened via email links.
+     */
+    async signInWithEmail(email) {
+      const normalizedEmail =
+        typeof email === 'string' ? email.trim().toLowerCase() : '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return { ok: false, error: 'Enter a valid email address.' };
+      }
+      if (!database) return { ok: false, error: 'SQLite storage is not ready.' };
+
+      const countStatement = database.prepare('SELECT COUNT(*) FROM users WHERE email = ?');
+      let matches = 0;
+      try {
+        countStatement.bind([normalizedEmail]);
+        if (countStatement.step()) {
+          matches = Number(countStatement.getAsObject()['COUNT(*)']);
+        }
+      } finally {
+        countStatement.free();
+      }
+      if (matches > 1) {
+        return {
+          ok: false,
+          error: 'More than one profile uses this email. Sign in with your username and password instead.'
+        };
+      }
+      const existing = findUser('email', normalizedEmail);
+      if (existing) return activateUser(existing);
+
+      let username = normalizedEmail.split('@')[0].replace(/[^a-z0-9._-]/g, '-').slice(0, 24);
+      if (username.length < 3) username = (username + 'user').slice(0, 32);
+      if (!/^[a-z0-9]/.test(username)) username = 'u' + username;
+      let suffix = 1;
+      while (findUser('username', username)) {
+        suffix += 1;
+        if (suffix > 50) {
+          return { ok: false, error: 'Could not choose a local username for this email.' };
+        }
+        username = (username.slice(0, 26) + '-' + suffix);
+      }
+
+      const randomBytes = new Uint8Array(24);
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
+        return { ok: false, error: 'Secure password generation is unavailable in this browser.' };
+      }
+      window.crypto.getRandomValues(randomBytes);
+      return Storage.signUp(username, toHex(randomBytes), normalizedEmail);
+    },
+
     signOut() {
       try {
         window.sessionStorage.removeItem('budgetHandler.sessionUserId');

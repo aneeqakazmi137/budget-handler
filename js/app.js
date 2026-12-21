@@ -1369,10 +1369,11 @@
     }
   }
 
-  function showAuthMessage(message) {
+  function showAuthMessage(message, isSuccess) {
     const messageEl = byId('auth-message');
     if (!messageEl) return;
     messageEl.textContent = message || 'Unable to continue.';
+    messageEl.classList.toggle('is-success', Boolean(isSuccess));
     messageEl.hidden = false;
   }
 
@@ -1460,6 +1461,34 @@
         }
       });
     }
+    const magicForm = byId('auth-magic-form');
+    if (magicForm) {
+      magicForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (!BH.MagicLink) {
+          showAuthMessage('Email login could not be loaded.');
+          return;
+        }
+        const submit = magicForm.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;
+        try {
+          const email = byId('auth-magic-email').value;
+          const result = await BH.MagicLink.requestLoginLink(email);
+          if (!result.ok) {
+            showAuthMessage(result.error);
+            return;
+          }
+          showAuthMessage(
+            'Check your inbox at ' + email + ' - the login link expires in 15 minutes.',
+            true
+          );
+        } catch (err) {
+          showAuthMessage(err && err.message ? err.message : 'Unable to request a login link.');
+        } finally {
+          if (submit) submit.disabled = false;
+        }
+      });
+    }
   }
 
   function startAuthenticatedApp(user) {
@@ -1512,6 +1541,23 @@
     try {
       await BH.Storage.ready;
       bindAuthenticationEvents();
+
+      // Email login link: verify the token, then open the matching local profile.
+      const magicToken = BH.MagicLink ? BH.MagicLink.takeTokenFromUrl() : '';
+      if (magicToken) {
+        const verified = await BH.MagicLink.verifyLoginToken(magicToken);
+        if (!verified.ok) {
+          showAuthMessage(verified.error);
+        } else {
+          const emailLogin = await BH.Storage.signInWithEmail(verified.email);
+          if (emailLogin.ok) {
+            startAuthenticatedApp(emailLogin.user);
+            return;
+          }
+          showAuthMessage(emailLogin.error);
+        }
+      }
+
       const session = await BH.Storage.restoreSession();
       if (!session.ok) {
         showAuthMessage(session.error);

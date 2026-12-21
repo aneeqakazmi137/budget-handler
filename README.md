@@ -32,6 +32,7 @@ The experience starts on a landing page that explains the product. From there, o
 - **Demo data** that you can load and remove at any time.
 - **Local SQLite database** using SQLite WebAssembly, with the database file persisted in browser IndexedDB.
 - **Local profile sign-in** with per-profile data separation and salted PBKDF2 password hashes.
+- **Email login links** (magic links) that sign you in from your inbox with a one-time token sent through Resend. This needs the Vercel deployment, not a plain static server.
 - **Responsive layout** for desktop, tablet, and mobile, including a slide-out sidebar on small screens.
 - **Goku mascot** on the landing page. It shows short budget tips and does not touch your data.
 
@@ -93,6 +94,21 @@ The site is hosted on Vercel and linked to this GitHub repository. To deploy a n
 ```bash
 vercel --prod
 ```
+
+### Email login (magic link)
+
+The "Email Me a Login Link" form is served by two Vercel functions in `api/` and sends email through [Resend](https://resend.com). It only works on the Vercel deployment (or with `vercel dev`), not with a plain static server.
+
+Set these environment variables in Vercel:
+
+| Variable | Purpose |
+| --- | --- |
+| `RESEND_API_KEY` | API key from your Resend account (the free plan is enough) |
+| `MAGIC_LINK_SECRET` | Random string of 16+ characters used to sign the one-time tokens |
+| `MAIL_FROM` | Optional sender, defaults to `Budget Handler <onboarding@resend.dev>` |
+| `SITE_URL` | Optional site origin for the link, e.g. `https://budget-handler-three.vercel.app` |
+
+Tokens expire after 15 minutes. Clicking a link signs in to the local profile that uses that email, or creates one (with a random, unusable password) on first use.
 
 ## Data and Privacy
 

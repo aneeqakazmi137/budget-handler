@@ -102,6 +102,16 @@ body.is-unauthenticated .app-shell {
   color: var(--color-danger);
 }
 
+.auth-message.is-success {
+  color: var(--color-income);
+}
+
+.auth-magic-form {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--glass-border);
+}
+
 .auth-notice {
   margin: 22px 0 0;
   padding-top: 16px;

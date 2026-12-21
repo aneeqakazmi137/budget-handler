@@ -23,6 +23,7 @@
   <script src="js/budget.js" defer></script>
   <script src="js/savings.js" defer></script>
   <script src="js/analytics.js?v=3" defer></script>
+  <script src="js/magic-link.js" defer></script>
   <script src="js/app.js" defer></script>
   <script src="js/landing.js?v=2" defer></script>
   <script src="js/mascot.js?v=2" defer></script>
@@ -75,6 +76,15 @@
         </div>
         <button type="submit" class="btn btn-primary auth-submit">Create Account</button>
         <p class="auth-switch">Already have an account? <button type="button" class="auth-link" data-auth-mode="login">Sign in</button></p>
+      </form>
+
+      <form id="auth-magic-form" class="auth-form auth-magic-form">
+        <div class="form-group">
+          <label for="auth-magic-email">Passwordless sign-in</label>
+          <input id="auth-magic-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@gmail.com" required>
+          <p class="form-hint">We email you a one-time login link. Needs the deployed site (or vercel dev).</p>
+        </div>
+        <button type="submit" class="btn btn-secondary auth-submit">Email Me a Login Link</button>
       </form>
 
       <p id="auth-message" class="auth-message" role="alert" hidden></p>
