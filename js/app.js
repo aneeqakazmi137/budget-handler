@@ -1353,6 +1353,23 @@
     messageEl.hidden = false;
   }
 
+  // The page cannot send email itself, so it opens the user's mail app
+  // with the entered address, a subject, and a short confirmation body.
+  function openConfirmationEmail(user) {
+    if (!user || !user.email) return false;
+    const subject = 'My Budget Handler profile is ready';
+    const body =
+      'Hi,\n\n' +
+      'My Budget Handler profile "' + user.username + '" was created in my browser on this device.\n\n' +
+      'Note: Budget Handler keeps profiles and budget data only in this browser. ' +
+      'This message was opened from the site, not sent by a server.';
+    window.location.href =
+      'mailto:' + user.email +
+      '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(body);
+    return true;
+  }
+
   function bindAuthenticationEvents() {
     const modeButtons = document.querySelectorAll('[data-auth-mode]');
     for (let i = 0; i < modeButtons.length; i += 1) {
@@ -1400,14 +1417,19 @@
         try {
           const result = await BH.Storage.signUp(
             byId('auth-register-username').value,
-            password
+            password,
+            byId('auth-register-email').value
           );
           if (!result.ok) {
             showAuthMessage(result.error);
             return;
           }
           registerForm.reset();
+          const emailOpened = openConfirmationEmail(result.user);
           startAuthenticatedApp(result.user);
+          if (emailOpened) {
+            showToast('Opening your email app to message ' + result.user.email + '.', 'info');
+          }
         } catch (err) {
           showAuthMessage(err && err.message ? err.message : 'Unable to create account.');
         } finally {

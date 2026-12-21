@@ -396,12 +396,17 @@
         'CREATE TABLE IF NOT EXISTS users (' +
           'id TEXT PRIMARY KEY,' +
           'username TEXT NOT NULL COLLATE NOCASE UNIQUE,' +
+          'email TEXT,' +
           'password_salt TEXT NOT NULL,' +
           'password_hash TEXT NOT NULL,' +
           'password_iterations INTEGER NOT NULL,' +
           'created_at TEXT NOT NULL' +
         ');'
       );
+      // Databases created before the email field existed need the column added.
+      if (!tableHasColumn('users', 'email')) {
+        database.run('ALTER TABLE users ADD COLUMN email TEXT');
+      }
       createOwnedTable(
         'transactions',
         'id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (user_id, id)'
@@ -743,7 +748,7 @@
 
   function findUser(column, value) {
     const statement = database.prepare(
-      'SELECT id, username, password_salt, password_hash, password_iterations ' +
+      'SELECT id, username, email, password_salt, password_hash, password_iterations ' +
       'FROM users WHERE ' + column + ' = ?'
     );
     try {
@@ -764,7 +769,7 @@
       };
     }
     activeUserId = user.id;
-    activeUser = { id: user.id, username: user.username };
+    activeUser = { id: user.id, username: user.username, email: user.email || '' };
     return { ok: true, user: activeUser };
   }
 
@@ -798,11 +803,11 @@
         return { ok: true, user: null };
       }
       activeUserId = user.id;
-      activeUser = { id: user.id, username: user.username };
+      activeUser = { id: user.id, username: user.username, email: user.email || '' };
       return { ok: true, user: activeUser };
     },
 
-    async signUp(username, password) {
+    async signUp(username, password, email) {
       const normalizedUsername =
         typeof username === 'string' ? username.trim().toLowerCase() : '';
       if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(normalizedUsername)) {
@@ -810,6 +815,10 @@
           ok: false,
           error: 'Username must be 3–32 characters using letters, numbers, dots, underscores, or hyphens.'
         };
+      }
+      const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+      if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return { ok: false, error: 'Enter a valid email address.' };
       }
       if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
         return { ok: false, error: 'Password must be between 8 and 128 characters.' };
@@ -832,18 +841,20 @@
 
       const user = {
         id: Utils.generateId('user'),
-        username: normalizedUsername
+        username: normalizedUsername,
+        email: normalizedEmail
       };
       const result = await persistMutation(function () {
         const users = database.exec('SELECT COUNT(*) FROM users');
         const isFirstUser = !users.length || Number(users[0].values[0][0]) === 0;
         database.run(
           'INSERT INTO users ' +
-            '(id, username, password_salt, password_hash, password_iterations, created_at) ' +
-            'VALUES (?, ?, ?, ?, ?, ?)',
+            '(id, username, email, password_salt, password_hash, password_iterations, created_at) ' +
+            'VALUES (?, ?, ?, ?, ?, ?, ?)',
           [
             user.id,
             user.username,
+            user.email,
             toHex(salt),
             toHex(passwordHash),
             PASSWORD_ITERATIONS,
