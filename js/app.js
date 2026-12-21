@@ -336,6 +336,29 @@
         : 'No monthly limit set';
     }
 
+    // Safe to spend today
+    const safeSpend = BH.Budget.getSafeToSpend(state.transactions, state.budget, monthKey);
+    const safeValueEl = byId('safe-spend-value');
+    const safeMetaEl = byId('safe-spend-meta');
+    const safeDaysEl = byId('safe-spend-days');
+    if (safeValueEl) {
+      safeValueEl.textContent = safeSpend.hasBudget ? formatMoney(safeSpend.amount) : '—';
+    }
+    if (safeDaysEl) {
+      safeDaysEl.textContent = safeSpend.hasBudget ? String(safeSpend.daysLeft) : '—';
+    }
+    if (safeMetaEl) {
+      if (!safeSpend.hasBudget) {
+        safeMetaEl.textContent = 'Set a monthly limit to see your daily allowance.';
+      } else if (safeSpend.overspent > 0) {
+        safeMetaEl.textContent =
+          'Budget used up — over by ' + formatMoney(safeSpend.overspent) + ' this month.';
+      } else {
+        safeMetaEl.textContent =
+          formatMoney(safeSpend.remaining) + ' left ÷ ' + safeSpend.daysLeft + ' days left this month';
+      }
+    }
+
     // Charts
     if (BH.Analytics && typeof BH.Analytics.renderDashboardCharts === 'function') {
       BH.Analytics.renderDashboardCharts(state.transactions, monthKey, state.preferences);

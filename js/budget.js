@@ -107,6 +107,41 @@
     },
 
     /**
+     * Days left in the current month, counting today. Always at least 1
+     * so later divisions can never produce Infinity.
+     */
+    getDaysLeftInMonth(date) {
+      const today = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+      const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+      return Math.max(1, daysInMonth - today.getDate() + 1);
+    },
+
+    /**
+     * Daily allowance: remaining monthly budget spread over the days left.
+     * Returns hasBudget: false when no valid limit is configured.
+     */
+    getSafeToSpend(transactions, budget, monthKey, date) {
+      const summary = Budget.getBudgetSummary(transactions, budget, monthKey);
+      const daysLeft = Budget.getDaysLeftInMonth(date);
+
+      if (!summary.hasBudget) {
+        return { hasBudget: false, amount: 0, daysLeft: daysLeft, remaining: 0, overspent: 0 };
+      }
+
+      const remaining = summary.remaining;
+      const overspent = remaining < 0 ? roundMoney(Math.abs(remaining)) : 0;
+      const amount = remaining > 0 ? roundMoney(remaining / daysLeft) : 0;
+
+      return {
+        hasBudget: true,
+        amount: amount,
+        daysLeft: daysLeft,
+        remaining: remaining,
+        overspent: overspent
+      };
+    },
+
+    /**
      * Validates and saves the monthly budget limit via BudgetHandler.Storage.
      */
     async setMonthlyBudget(limit, monthKey, currency) {
